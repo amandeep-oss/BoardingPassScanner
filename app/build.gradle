@@ -1,81 +1,83 @@
+import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+
 plugins {
     id 'com.android.application'
-    id 'org.jetbrains.kotlin.android'
-    id 'kotlin-parcelize'
+    id 'org.jetbrains.kotlin.plugin.compose'
     id 'org.jmailen.kotlinter'
     id 'com.google.devtools.ksp'
-    id 'de.mannodermaus.android-junit5'
     id 'app.cash.licensee'
 }
 
 android {
-    compileSdk 34
+    compileSdk {
+        version = release(37) {
+            minorApiLevel = 2
+        }
+    }
 
     defaultConfig {
         applicationId "ca.amandeep.bcbpscanner"
         minSdk 29
-        targetSdk 34
+        targetSdk 37
         versionCode 1
         versionName "1.0"
 
         vectorDrawables {
-            useSupportLibrary true
+            useSupportLibrary = true
         }
-        signingConfig signingConfigs.debug
+        signingConfig = signingConfigs.debug
     }
 
     buildTypes {
         release {
-            minifyEnabled true
-            shrinkResources true
+            minifyEnabled = true
+            shrinkResources = true
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }
     }
-    kotlin {
-        jvmToolchain(11)
-    }
     compileOptions {
-        sourceCompatibility JavaVersion.VERSION_11
-        targetCompatibility JavaVersion.VERSION_11
+        sourceCompatibility JavaVersion.VERSION_21
+        targetCompatibility JavaVersion.VERSION_21
     }
-    kotlinOptions {
-        jvmTarget = '11'
-        freeCompilerArgs += "-Xopt-in=kotlin.RequiresOptIn"
-        freeCompilerArgs += "-P"
-        freeCompilerArgs += "plugin:androidx.compose.compiler.plugins.kotlin:metricsDestination=" + project.buildDir.absolutePath + "/compose_compiler"
-        freeCompilerArgs += "-P"
-        freeCompilerArgs += "plugin:androidx.compose.compiler.plugins.kotlin:reportsDestination=" + project.buildDir.absolutePath + "/compose_compiler"
+    kotlin {
+        compilerOptions {
+            jvmTarget.set(JvmTarget.JVM_21)
+        }
     }
     buildFeatures {
-        compose true
-        viewBinding true
+        compose = true
+        viewBinding = true
     }
-    composeOptions {
-        kotlinCompilerExtensionVersion '_'
-    }
-    packagingOptions {
+    packaging {
         resources {
             excludes += '/META-INF/{AL2.0,LGPL2.1}'
         }
     }
-    namespace 'ca.amandeep.bcbpscanner'
+    namespace = 'ca.amandeep.bcbpscanner'
+}
+
+composeCompiler {
+    metricsDestination.set(layout.buildDirectory.dir('compose_compiler'))
+    reportsDestination.set(layout.buildDirectory.dir('compose_compiler'))
 }
 
 dependencies {
+    ktlint 'io.nlopez.compose.rules:ktlint:_'
+
     implementation AndroidX.activity.compose
     implementation AndroidX.appCompat
 
-    implementation AndroidX.compose.foundation
-    implementation AndroidX.compose.material
-    implementation AndroidX.compose.material
-    implementation AndroidX.compose.material3
-    implementation AndroidX.compose.material.icons.core
-    implementation AndroidX.compose.material.icons.extended
-    implementation AndroidX.compose.ui
-    implementation AndroidX.compose.ui.viewBinding
+    implementation platform(AndroidX.compose.bom)
+    implementation 'androidx.compose.foundation:foundation'
+    implementation 'androidx.compose.material:material'
+    implementation 'androidx.compose.material3:material3'
+    implementation 'androidx.compose.material:material-icons-core'
+    implementation 'androidx.compose.material:material-icons-extended'
+    implementation 'androidx.compose.ui:ui'
+    implementation 'androidx.compose.ui:ui-viewbinding'
 
-    implementation AndroidX.compose.ui.tooling
-    debugImplementation AndroidX.compose.ui.toolingPreview
+    implementation 'androidx.compose.ui:ui-tooling-preview'
+    debugImplementation 'androidx.compose.ui:ui-tooling'
 
     implementation AndroidX.core.ktx
     implementation AndroidX.fragment.ktx
@@ -83,7 +85,6 @@ dependencies {
     implementation AndroidX.lifecycle.extensions
     implementation AndroidX.lifecycle.runtime.compose
     implementation AndroidX.lifecycle.runtime.ktx
-    implementation AndroidX.lifecycle.viewModelKtx
     implementation AndroidX.lifecycle.viewModelKtx
 
     implementation COIL.compose
@@ -102,9 +103,7 @@ dependencies {
     implementation JakeWharton.timber
     implementation 'com.github.ajalt:timberkt:_'
 
-    implementation 'com.google.android.gms:play-services-code-scanner:_'
     implementation 'com.vanniktech:android-image-cropper:_'
-    implementation 'dev.burnoo:compose-remember-preference:_'
 }
 
 licensee {

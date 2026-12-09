@@ -22,3 +22,7 @@
 
 -keep class androidx.appcompat.widget.** { *; }
 
+# ML Kit discovers its component registrars by name and invokes their no-arg constructors.
+-keep class * implements com.google.firebase.components.ComponentRegistrar { void <init>(); }
+-keep,allowshrinking interface com.google.firebase.components.ComponentRegistrar
+
