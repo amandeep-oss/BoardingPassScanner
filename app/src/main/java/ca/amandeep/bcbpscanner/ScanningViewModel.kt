@@ -2,6 +2,7 @@ package ca.amandeep.bcbpscanner
 
 import android.Manifest
 import android.app.Application
+import android.os.SystemClock
 import androidx.lifecycle.AndroidViewModel
 import com.ncredinburgh.iata.model.IataCode
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -9,6 +10,8 @@ import splitties.experimental.ExperimentalSplittiesApi
 import splitties.permissions.hasPermission
 
 class ScanningViewModel(application: Application) : AndroidViewModel(application) {
+    private val dismissedPasses = mutableMapOf<IataCode, Long?>()
+
     val flashOnFlow = MutableStateFlow(false)
 
     var flashOn: Boolean
@@ -57,6 +60,7 @@ class ScanningViewModel(application: Application) : AndroidViewModel(application
     }
 
     fun setStateStopped() {
+        dismissedPasses.replaceAll { _, _ -> null }
         state = state.asStopped()
     }
 
@@ -64,10 +68,37 @@ class ScanningViewModel(application: Application) : AndroidViewModel(application
         state = state.asDetecting()
     }
 
+    fun dismissPass() {
+        val displayedPass = state as? State.Detected ?: return
+        dismissedPasses[displayedPass.code] = null
+        state = State.Detecting
+    }
+
+    fun nextScannablePass(visiblePasses: List<IataCode>): IataCode? {
+        val now = SystemClock.elapsedRealtime()
+        val dismissed = dismissedPasses.entries.iterator()
+        while (dismissed.hasNext()) {
+            val entry = dismissed.next()
+            val absentSince = entry.value
+            when {
+                entry.key in visiblePasses -> entry.setValue(null)
+                absentSince == null -> entry.setValue(now)
+                now - absentSince >= PASS_OUT_OF_VIEW_MS -> dismissed.remove()
+            }
+        }
+
+        return visiblePasses.firstOrNull { it !in dismissedPasses }
+    }
+
     fun setDetected(barcode: IataCode) {
         state = when (state) {
             is State.DetectedAndStopped, State.Stopped -> State.DetectedAndStopped(barcode)
             else -> State.Detected(barcode)
         }
+    }
+
+    private companion object {
+        // Allow for brief gaps in detection while a barcode is still in view.
+        const val PASS_OUT_OF_VIEW_MS = 350L
     }
 }

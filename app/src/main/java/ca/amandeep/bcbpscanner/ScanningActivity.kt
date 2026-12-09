@@ -64,12 +64,6 @@ class ScanningActivity : ComponentActivity() {
                 val sheetState = rememberModalBottomSheetState(
                     skipPartiallyExpanded = true,
                 )
-                // When the sheet is hidden, go back to detecting.
-                LaunchedEffect(sheetState.isVisible) {
-                    if (!sheetState.isVisible) {
-                        viewModel.setStateDetecting()
-                    }
-                }
                 if (cameraPermissionState.status.isGranted) {
                     Box(Modifier.fillMaxSize()) {
                         // The camera preview is an Android view
@@ -105,9 +99,7 @@ class ScanningActivity : ComponentActivity() {
                     ModalBottomSheet(
                         sheetState = sheetState,
                         dragHandle = {},
-                        onDismissRequest = {
-                            viewModel.setStateDetecting()
-                        },
+                        onDismissRequest = viewModel::dismissPass,
                     ) {
                         state.let {
                             if (it is State.Detected) {

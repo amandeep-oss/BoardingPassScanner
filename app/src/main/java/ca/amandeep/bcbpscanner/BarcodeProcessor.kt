@@ -27,13 +27,13 @@ class BarcodeProcessor(
     graphicOverlay: GraphicOverlay,
     private val scanningViewModel: ScanningViewModel,
 ) :
-    FrameProcessorBase<IataCode?>() {
+    FrameProcessorBase<List<IataCode>>() {
     private val cameraReticleAnimator: CameraReticleAnimator = CameraReticleAnimator(graphicOverlay)
 
-    override fun detectInImage(image: InputImage): Task<IataCode?> =
+    override fun detectInImage(image: InputImage): Task<List<IataCode>> =
         scanner.process(image).continueWith {
             if (it.isSuccessful) {
-                it.result?.firstOrNull()?.let { parseBarcode(it) }
+                it.result.orEmpty().mapNotNull(::parseBarcode)
             } else {
                 throw it.exception ?: IOException("Unknown exception!")
             }
@@ -41,25 +41,27 @@ class BarcodeProcessor(
 
     @MainThread
     override fun onSuccess(
-        results: IataCode?,
+        results: List<IataCode>,
         graphicOverlay: GraphicOverlay,
     ) {
+        if (scanningViewModel.state.isStopped) return
+        val pass = scanningViewModel.nextScannablePass(results)
         if (scanningViewModel.state !is State.Detecting) return
 
         graphicOverlay.clear()
-        if (results == null) {
+        if (pass == null) {
             cameraReticleAnimator.start()
             graphicOverlay += BarcodeReticleGraphic(graphicOverlay, cameraReticleAnimator)
         } else {
             cameraReticleAnimator.cancel()
             if (SHOULD_DELAY) {
-                val loadingAnimator = createLoadingAnimator(graphicOverlay, results)
+                val loadingAnimator = createLoadingAnimator(graphicOverlay, pass)
                 loadingAnimator.start()
                 graphicOverlay += BarcodeLoadingGraphic(graphicOverlay, loadingAnimator)
                 scanningViewModel.state = State.Searching
             } else {
                 graphicOverlay += BarcodeScrimGraphic(graphicOverlay)
-                scanningViewModel.setDetected(results)
+                scanningViewModel.setDetected(pass)
             }
         }
         graphicOverlay.invalidate()
