@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.material3.CircularProgressIndicator
@@ -205,9 +206,14 @@ fun Airline(
         }
         allianceForAirline(airline)?.let {
             Icon(
-                modifier = Modifier.heightIn(max = 25.dp),
+                modifier = Modifier.size(32.dp),
                 painter = painterResource(id = it),
-                contentDescription = "Airline alliance",
+                contentDescription = when (it) {
+                    R.drawable.star_alliance -> "Star Alliance"
+                    R.drawable.skyteam -> "SkyTeam"
+                    R.drawable.oneworld -> "oneworld"
+                    else -> "Airline alliance"
+                },
                 tint = Color.Unspecified,
             )
         }
