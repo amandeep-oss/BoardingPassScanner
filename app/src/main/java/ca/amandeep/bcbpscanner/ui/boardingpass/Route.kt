@@ -1,12 +1,11 @@
 package ca.amandeep.bcbpscanner.ui.boardingpass
 
 import android.content.res.Configuration
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
@@ -14,6 +13,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -25,8 +25,7 @@ import ca.amandeep.bcbpscanner.ui.theme.BCBPScannerTheme
 
 /**
  * Displays the route of the flight.
- *  - The departure and arrival cities are displayed in the top row.
- *  - The departure and arrival IATA codes are displayed in the bottom row.
+ *  - The departure and arrival IATA codes are displayed above the city names.
  *  - The IATA codes are separated by a plane icon.
  *  - The departure and arrival cities are truncated if they are too long.
  *
@@ -42,21 +41,24 @@ fun Route(
     Column(modifier) {
         Row(
             Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
                 modifier = Modifier.weight(1.0f),
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                text = AirportToNameMap.getCityForCode(fromCity),
-                style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Light),
+                text = fromCity,
+                style = MaterialTheme.typography.displayMedium.copy(fontWeight = FontWeight.Black),
+            )
+            Icon(
+                modifier = Modifier.size(26.dp),
+                painter = painterResource(id = R.drawable.ic_plane),
+                tint = LocalContentColor.current,
+                contentDescription = null,
             )
             Text(
                 modifier = Modifier.weight(1.0f),
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                text = AirportToNameMap.getCityForCode(toCity),
-                style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Light),
+                text = toCity,
+                style = MaterialTheme.typography.displayMedium.copy(fontWeight = FontWeight.Black),
                 textAlign = TextAlign.End,
             )
         }
@@ -66,21 +68,19 @@ fun Route(
         ) {
             Text(
                 modifier = Modifier.weight(1.0f),
-                text = fromCity,
-                style = MaterialTheme.typography.headlineLarge.copy(fontWeight = FontWeight.Black),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                text = AirportToNameMap.getCityForCode(fromCity),
+                style = MaterialTheme.typography.bodyMedium,
+                color = colorResource(R.color.boarding_pass_secondary),
             )
-            Spacer(Modifier.width(32.dp))
-            Icon(
-                modifier = Modifier.size(32.dp),
-                painter = painterResource(id = R.drawable.ic_plane),
-                tint = LocalContentColor.current,
-                contentDescription = "",
-            )
-            Spacer(Modifier.width(30.dp))
             Text(
                 modifier = Modifier.weight(1.0f),
-                text = toCity,
-                style = MaterialTheme.typography.headlineLarge.copy(fontWeight = FontWeight.Black),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                text = AirportToNameMap.getCityForCode(toCity),
+                style = MaterialTheme.typography.bodyMedium,
+                color = colorResource(R.color.boarding_pass_secondary),
                 textAlign = TextAlign.End,
             )
         }

@@ -15,6 +15,7 @@ import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.viewinterop.AndroidViewBinding
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -94,20 +95,16 @@ class ScanningActivity : ComponentActivity() {
                     )
                 }
 
-                if (state is State.Detected) {
-                    // The bottom sheet is used to display the boarding pass.
+                val detectedPass = state as? State.Detected
+                if (detectedPass != null) {
                     ModalBottomSheet(
                         sheetState = sheetState,
-                        dragHandle = {},
+                        containerColor = colorResource(R.color.boarding_pass_sheet),
+                        contentColor = colorResource(R.color.boarding_pass_ink),
+                        dragHandle = null,
                         onDismissRequest = viewModel::dismissPass,
                     ) {
-                        state.let {
-                            if (it is State.Detected) {
-                                Box {
-                                    BoardingPass(it.code)
-                                }
-                            }
-                        }
+                        BoardingPass(detectedPass.code)
                     }
                 }
             }

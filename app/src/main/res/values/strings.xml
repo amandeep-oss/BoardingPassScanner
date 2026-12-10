@@ -10,4 +10,11 @@
     <string name="barcode_fail_parse_title">Failed to find barcode</string>
     <string name="barcode_fail_parse_body">Try cropping the image to focus on the barcode, or try a higher resolution image.</string>
     <string name="tsa_precheck">TSA PreCheck</string>
+    <string name="boarding_pass_passenger">Passenger</string>
+    <string name="boarding_pass_flight">Flight</string>
+    <string name="boarding_pass_seat">Seat</string>
+    <string name="boarding_pass_sequence">Sequence</string>
+    <string name="boarding_pass_date">Date</string>
+    <string name="boarding_pass_locator">Locator</string>
+    <string name="boarding_pass_frequent_flyer">Frequent flyer</string>
 </resources>

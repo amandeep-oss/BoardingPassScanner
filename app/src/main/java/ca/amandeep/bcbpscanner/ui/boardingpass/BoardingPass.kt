@@ -1,33 +1,38 @@
 package ca.amandeep.bcbpscanner.ui.boardingpass
 
 import android.content.res.Configuration
-import androidx.compose.foundation.layout.Box
+import androidx.annotation.StringRes
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import ca.amandeep.bcbpscanner.R
 import ca.amandeep.bcbpscanner.ui.theme.BCBPScannerTheme
-import ca.amandeep.bcbpscanner.ui.theme.Card3
 import com.ncredinburgh.iata.model.FlightSegment
 import com.ncredinburgh.iata.model.IataCode
 import com.ncredinburgh.iata.specs.Element
@@ -35,96 +40,48 @@ import java.text.SimpleDateFormat
 import java.util.Locale
 
 @Composable
-private fun PreCheck(status: String?) {
+private fun SecurityIndicator(status: String?) {
     when (status?.trim()) {
         "1" -> Text(
             text = "SSSS",
             style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Bold),
         )
 
-        "3" -> Column {
-            Icon(
-                modifier = Modifier.size(width = 70.dp, height = 20.dp),
-                painter = painterResource(id = R.drawable.pre),
-                tint = Color.Unspecified,
-                contentDescription = stringResource(R.string.tsa_precheck),
-            )
-            Spacer(modifier = Modifier.height(5.dp))
-        }
+        "3" -> Icon(
+            modifier = Modifier.size(width = 70.dp, height = 20.dp),
+            painter = painterResource(id = R.drawable.pre),
+            tint = Color.Unspecified,
+            contentDescription = stringResource(R.string.tsa_precheck),
+        )
     }
 }
 
 @Composable
-private fun SingleDataRow(
-    label: String,
+private fun RowScope.TicketColumn(
+    @StringRes label: Int,
     data: String?,
-    spacing: Dp = 10.dp,
 ) {
     if (!data.isNullOrBlank()) {
-        Column {
-            Spacer(Modifier.height(spacing))
-            LabelAndData(label, data)
-        }
+        TicketField(label, data, Modifier.weight(1f))
     }
 }
 
 @Composable
-private fun MultipleDataRow(
-    spacing: Dp = 10.dp,
-    body: @Composable MultipleDataRowScope.() -> Unit,
-) {
-    Column {
-        Spacer(Modifier.height(spacing))
-        Row { MultipleDataRowScope().body() }
-    }
-}
+private fun TicketPerforation() {
+    val sheetColor = colorResource(R.color.boarding_pass_sheet)
+    val perforationColor = colorResource(R.color.boarding_pass_perforation)
 
-private class MultipleDataRowScope {
-    @Composable
-    fun SingleDataRow(
-        label: String,
-        data: String?,
-        modifier: Modifier = Modifier,
-        first: Boolean = false,
-        spacing: Dp = 20.dp,
-    ) {
-        if (!data.isNullOrBlank()) {
-            LabelAndData(label, data, modifier = modifier.padding(start = if (first) 0.dp else spacing))
-        }
-    }
-}
-
-@Composable
-private fun BoardingPassCard(
-    topBar: @Composable () -> Unit,
-    body: @Composable () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    Card3(
-        modifier = modifier,
-        elevation = 5.dp,
-    ) {
-        Column {
-            Surface(color = Color(0xB3FFFFFF)) {
-                Box(
-                    Modifier
-                        .padding(20.dp)
-                        .fillMaxWidth(),
-                ) {
-                    topBar()
-                }
-            }
-            Box(
-                Modifier.padding(
-                    top = 10.dp,
-                    bottom = 20.dp,
-                    start = 20.dp,
-                    end = 20.dp,
-                ),
-            ) {
-                body()
-            }
-        }
+    Canvas(Modifier.fillMaxWidth().height(18.dp)) {
+        val notchRadius = size.height / 2
+        drawLine(
+            color = perforationColor,
+            start = Offset(notchRadius, center.y),
+            end = Offset(size.width - notchRadius, center.y),
+            strokeWidth = 1.dp.toPx(),
+            pathEffect = PathEffect.dashPathEffect(floatArrayOf(5.dp.toPx(), 5.dp.toPx())),
+        )
+        drawCircle(sheetColor, notchRadius, Offset(0f, center.y))
+        drawCircle(sheetColor, notchRadius, Offset(size.width, center.y))
     }
 }
 
@@ -135,67 +92,96 @@ fun BoardingPass(
 ) {
     val passenger = iataCode.passengerName.trim()
     val flight = iataCode.firstFlightSegment
+    val operatingCarrier = flight.operatingCarrierDesignator?.trim()?.uppercase(Locale.US)
     val airline = (
         flight.marketingCarrierDesignator
             .let { if (it.isNullOrBlank()) null else it }
-            ?: flight.operatingCarrierDesignator
+            ?: operatingCarrier
     )?.trim()?.uppercase(Locale.US)
     val selectee = flight.selecteeIndicator
     val seat = flight.seatNumber?.trimStart('0')?.trim()
     val seq = flight.checkInSequenceNumber.trimStart('0').trim()
-    val flightNum = flight.flightNumber.trimStart('0').trim()
-    val date = SimpleDateFormat("E MMM dd, yyyy", Locale.US)
+    val flightNum = flight.flightNumber.trimStart('0').trim().takeIf { it.isNotEmpty() }?.let { number ->
+        listOfNotNull(operatingCarrier?.takeIf { it.isNotEmpty() }, number).joinToString(" ")
+    }
+    val date = SimpleDateFormat("MMM d, yyyy", Locale.US)
         .format(flight.dateOfFlight?.time ?: return)
     val fromCity = flight.fromCity?.trim()?.uppercase(Locale.US) ?: return
     val toCity = flight.toCity?.trim()?.uppercase(Locale.US) ?: return
-    val frequentFlyer = buildString {
-        append(
-            flight.frequentFlyerDesignator.takeIf { it?.isNotBlank() == true }?.trim()
-                ?.uppercase(Locale.US)?.plus(" ").orEmpty(),
-        )
-        append(flight.frequentFlyerNumber?.trim().orEmpty())
-    }
+    val frequentFlyer = listOfNotNull(
+        flight.frequentFlyerDesignator?.trim()?.uppercase(Locale.US)?.takeIf { it.isNotEmpty() },
+        flight.frequentFlyerNumber?.trim()?.takeIf { it.isNotEmpty() },
+    ).joinToString(" ")
     val locator = flight.pNR?.trim()?.uppercase(Locale.US)
 
-    BoardingPassCard(
-        modifier = modifier,
-        topBar = { Airline(airline) },
-        body = {
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = 12.dp)
+            .padding(top = 10.dp, bottom = 14.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(20.dp),
+            color = colorResource(R.color.boarding_pass_brand_strip),
+        ) {
+            Airline(airline, Modifier.padding(horizontal = 18.dp, vertical = 10.dp))
+        }
+
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(24.dp),
+            color = colorResource(R.color.boarding_pass_ticket),
+            contentColor = colorResource(R.color.boarding_pass_ink),
+        ) {
             Column {
-                Route(fromCity, toCity)
-
-                SingleDataRow("PASSENGER", passenger)
-                PreCheck(selectee)
-
-                MultipleDataRow {
-                    SingleDataRow("FLIGHT", flightNum, first = true)
-                    SingleDataRow("SEAT", seat)
-                    SingleDataRow("SEQUENCE", seq)
+                Route(fromCity, toCity, Modifier.padding(horizontal = 20.dp, vertical = 14.dp))
+                TicketPerforation()
+                Column(
+                    modifier = Modifier.padding(start = 20.dp, top = 4.dp, end = 20.dp, bottom = 18.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        if (passenger.isNotBlank()) {
+                            TicketField(R.string.boarding_pass_passenger, passenger)
+                        }
+                        SecurityIndicator(selectee)
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        TicketColumn(R.string.boarding_pass_flight, flightNum)
+                        TicketColumn(R.string.boarding_pass_seat, seat)
+                        TicketColumn(R.string.boarding_pass_sequence, seq)
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        TicketColumn(R.string.boarding_pass_date, date)
+                        TicketColumn(R.string.boarding_pass_locator, locator)
+                    }
+                    if (frequentFlyer.isNotBlank()) {
+                        TicketField(R.string.boarding_pass_frequent_flyer, frequentFlyer)
+                    }
                 }
-
-                SingleDataRow("DATE", date)
-                SingleDataRow("FREQUENT FLYER", frequentFlyer)
-                SingleDataRow("LOCATOR", locator)
             }
-        },
-    )
+        }
+    }
 }
 
 @Composable
-private fun LabelAndData(
-    label: String,
+private fun TicketField(
+    @StringRes label: Int,
     data: String,
     modifier: Modifier = Modifier,
 ) {
     Column(modifier) {
         Text(
-            text = label,
-            style = MaterialTheme.typography.labelSmall,
-            color = LocalContentColor.current.copy(alpha = 0.6f),
+            text = stringResource(label),
+            style = MaterialTheme.typography.labelMedium,
+            color = colorResource(R.color.boarding_pass_secondary),
         )
         Text(
             text = data,
-            style = MaterialTheme.typography.bodyLarge,
+            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
         )
     }
 }
@@ -206,7 +192,11 @@ private fun LabelAndData(
 private fun Sample(
     @PreviewParameter(IataCodePreviewProvider::class) iataCode: IataCode,
 ) {
-    BCBPScannerTheme { Surface { BoardingPass(iataCode) } }
+    BCBPScannerTheme {
+        Surface(color = colorResource(R.color.boarding_pass_sheet)) {
+            BoardingPass(iataCode)
+        }
+    }
 }
 
 private class IataCodePreviewProvider : PreviewParameterProvider<IataCode> {

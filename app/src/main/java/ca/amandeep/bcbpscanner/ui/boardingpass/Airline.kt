@@ -2,21 +2,24 @@ package ca.amandeep.bcbpscanner.ui.boardingpass
 
 import android.graphics.Bitmap
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
@@ -114,62 +117,74 @@ private val FALLBACK_IMAGE_SIZES = listOf(
     1000,
     1500,
 ).map { it to it / 4 }
-private const val DEBUG_SIZE = false
 
 @Composable
 fun Airline(
     airline: String?,
     modifier: Modifier = Modifier,
 ) {
+    val logo = iconMap[airline]
     Row(
         modifier.heightIn(max = 70.dp),
+        horizontalArrangement = Arrangement.spacedBy(if (logo != null) 20.dp else 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        iconMap[airline]?.let {
-            Icon(
-                painter = painterResource(id = it),
-                contentDescription = "Airline logo",
-                tint = Color.Unspecified,
-            )
-        } ?: run {
-            val painters = FALLBACK_IMAGE_SIZES.map {
-                rememberAsyncImagePainter(
-                    ImageRequest.Builder(LocalContext.current)
-                        .apply {
-                            data(data = "https://pics.avs.io/${it.first}/${it.second}/$airline.png")
-                            transformations(TrimTransform)
-                            scale(Scale.FIT)
-                            size(Size.ORIGINAL)
-                        }.build(),
-                )
-            }
-            if (painters.all { it.state !is AsyncImagePainter.State.Success }) {
-                CircularProgressIndicator(
-                    color = Color(0, 0, 0, 150),
-                )
-            } else {
-                Image(
-                    painter = painters.last { it.state is AsyncImagePainter.State.Success },
-                    contentDescription = null,
-                    modifier = Modifier.fillMaxSize(),
-                    contentScale = ContentScale.Fit,
-                    alignment = Alignment.CenterStart,
-                )
-            }
-            if (DEBUG_SIZE) {
-                Text(
-                    (painters.lastOrNull { it.state is AsyncImagePainter.State.Success }?.state as? AsyncImagePainter.State.Success)
-                        ?.result?.drawable?.intrinsicWidth?.toString().orEmpty(),
-                )
-            }
+        Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
+            AirlineLogo(airline, logo)
         }
-        Spacer(modifier = Modifier.weight(1f))
         allianceForAirline(airline)?.let {
             Icon(
                 modifier = Modifier.heightIn(max = 25.dp),
                 painter = painterResource(id = it),
                 contentDescription = "Airline alliance",
                 tint = Color.Unspecified,
+            )
+        }
+    }
+}
+
+@Composable
+private fun AirlineLogo(airline: String?, logo: Int?) {
+    if (logo != null) {
+        val painter = painterResource(id = logo)
+        val intrinsicSize = painter.intrinsicSize
+        val preferredWidth = when (airline) {
+            "MF" -> 240.dp
+            "EY" -> 195.dp
+            else -> with(LocalDensity.current) { intrinsicSize.width.toDp() }
+        }
+        Icon(
+            modifier = Modifier
+                .widthIn(max = preferredWidth)
+                .heightIn(max = 44.dp)
+                .aspectRatio(intrinsicSize.width / intrinsicSize.height),
+            painter = painter,
+            contentDescription = "Airline logo",
+            tint = Color.Unspecified,
+        )
+    } else {
+        val painters = FALLBACK_IMAGE_SIZES.map {
+            rememberAsyncImagePainter(
+                ImageRequest.Builder(LocalContext.current)
+                    .apply {
+                        data(data = "https://pics.avs.io/${it.first}/${it.second}/$airline.png")
+                        transformations(TrimTransform)
+                        scale(Scale.FIT)
+                        size(Size.ORIGINAL)
+                    }.build(),
+            )
+        }
+        if (painters.all { it.state !is AsyncImagePainter.State.Success }) {
+            CircularProgressIndicator(
+                color = Color(0, 0, 0, 150),
+            )
+        } else {
+            Image(
+                painter = painters.last { it.state is AsyncImagePainter.State.Success },
+                contentDescription = null,
+                modifier = Modifier.fillMaxSize(),
+                contentScale = ContentScale.Fit,
+                alignment = Alignment.CenterStart,
             )
         }
     }
