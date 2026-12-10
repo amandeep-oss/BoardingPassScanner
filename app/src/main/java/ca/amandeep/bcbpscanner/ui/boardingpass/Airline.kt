@@ -13,6 +13,8 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -20,6 +22,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
@@ -33,9 +36,19 @@ import coil.request.ImageRequest
 import coil.size.Scale
 import coil.size.Size
 import coil.transform.Transformation
-import java.util.Locale
 
+// New and refreshed brand marks sourced from https://github.com/soaring-symbols/soaring-symbols/tree/492b15505c435e7f609eb04eb048049854c0d73d/airlines
 private val iconMap = mapOf(
+    "3U" to R.drawable.x3u,
+    "4C" to R.drawable.la,
+    "4N" to R.drawable.x4n,
+    "5D" to R.drawable.am,
+    "5J" to R.drawable.x5j,
+    "5T" to R.drawable.x5t,
+    "6B" to R.drawable.tui,
+    "6E" to R.drawable.x6e,
+    "9C" to R.drawable.x9c,
+    "A3" to R.drawable.a3,
     "AA" to R.drawable.aa,
     "AC" to R.drawable.ac,
     "AD" to R.drawable.ad,
@@ -43,72 +56,130 @@ private val iconMap = mapOf(
     "AI" to R.drawable.ai,
     "AK" to R.drawable.ak,
     "AM" to R.drawable.am,
+    "AR" to R.drawable.ar,
     "AS" to R.drawable.`as`,
     "AT" to R.drawable.at,
-    "AU" to R.drawable.au,
-    "AY" to R.drawable.ay,
     "AV" to R.drawable.av,
+    "AY" to R.drawable.ay,
     "AZ" to R.drawable.az,
     "B6" to R.drawable.b6,
     "BA" to R.drawable.ba,
     "BR" to R.drawable.br,
+    "BY" to R.drawable.tui,
+    "CA" to R.drawable.ca,
+    "CI" to R.drawable.ci,
+    "CM" to R.drawable.cm,
     "CX" to R.drawable.cx,
+    "CZ" to R.drawable.cz,
+    "D8" to R.drawable.dy,
+    "DE" to R.drawable.de,
     "DL" to R.drawable.dl,
+    "DS" to R.drawable.u2,
     "DY" to R.drawable.dy,
+    "EC" to R.drawable.u2,
     "EI" to R.drawable.ei,
     "EK" to R.drawable.ek,
+    "ET" to R.drawable.et,
+    "EW" to R.drawable.ew,
     "EY" to R.drawable.ey,
     "F8" to R.drawable.f8,
     "F9" to R.drawable.f9,
+    "FD" to R.drawable.ak,
+    "FI" to R.drawable.fi,
+    "FJ" to R.drawable.fj,
     "FR" to R.drawable.fr,
+    "FZ" to R.drawable.fz,
     "G3" to R.drawable.g3,
     "G4" to R.drawable.g4,
+    "G9" to R.drawable.g9,
+    "GA" to R.drawable.ga,
+    "GK" to R.drawable.jq,
+    "HU" to R.drawable.hu,
+    "HV" to R.drawable.hv,
     "IB" to R.drawable.ib,
     "IX" to R.drawable.ix,
-    "JJ" to R.drawable.jj,
+    "JJ" to R.drawable.la,
     "JL" to R.drawable.jl,
+    "JQ" to R.drawable.jq,
     "KE" to R.drawable.ke,
     "KL" to R.drawable.kl,
+    "KQ" to R.drawable.kq,
     "LA" to R.drawable.la,
     "LH" to R.drawable.lh,
-    "LP" to R.drawable.lp,
+    "LL" to R.drawable.ll,
+    "LO" to R.drawable.lo,
+    "LP" to R.drawable.la,
+    "LS" to R.drawable.ls,
     "LX" to R.drawable.lx,
     "LY" to R.drawable.ly,
+    "MF" to R.drawable.mf,
     "MH" to R.drawable.mh,
+    "MS" to R.drawable.ms,
+    "MU" to R.drawable.mu,
     "MX" to R.drawable.mx,
     "N0" to R.drawable.n0,
     "NH" to R.drawable.nh,
-    "NK" to R.drawable.nk,
     "NZ" to R.drawable.nz,
+    "OR" to R.drawable.tui,
+    "OS" to R.drawable.os,
     "OZ" to R.drawable.oz,
+    "PC" to R.drawable.pc,
     "PD" to R.drawable.pd,
-    "PZ" to R.drawable.pz,
+    "PR" to R.drawable.pr,
+    "PZ" to R.drawable.la,
     "QF" to R.drawable.qf,
+    "QP" to R.drawable.qp,
     "QR" to R.drawable.qr,
+    "QZ" to R.drawable.ak,
+    "RJ" to R.drawable.rj,
+    "SC" to R.drawable.sc,
+    "SG" to R.drawable.sg,
     "SK" to R.drawable.sk,
+    "SN" to R.drawable.sn,
     "SQ" to R.drawable.sq,
     "SU" to R.drawable.su,
     "SV" to R.drawable.sv,
     "SY" to R.drawable.sy,
+    "TB" to R.drawable.tui,
+    "TG" to R.drawable.tg,
     "TK" to R.drawable.tk,
+    "TO" to R.drawable.hv,
+    "TP" to R.drawable.tp,
+    "TR" to R.drawable.tr,
     "TS" to R.drawable.ts,
     "U2" to R.drawable.u2,
     "UA" to R.drawable.ua,
+    "UL" to R.drawable.ul,
+    "UX" to R.drawable.ux,
+    "V7" to R.drawable.v7,
     "VA" to R.drawable.va,
+    "VB" to R.drawable.vb,
+    "VJ" to R.drawable.vj,
+    "VN" to R.drawable.vn,
     "VS" to R.drawable.vs,
+    "VY" to R.drawable.vy,
+    "W4" to R.drawable.w6,
     "W6" to R.drawable.w6,
-    "WG" to R.drawable.wg,
+    "W9" to R.drawable.w6,
     "WN" to R.drawable.wn,
-    "WO" to R.drawable.wo,
     "WS" to R.drawable.ws,
-    "4C" to R.drawable.x4c,
-    "4M" to R.drawable.x4m,
-    "6E" to R.drawable.x6e,
-    "9W" to R.drawable.x9w,
-    "XL" to R.drawable.xl,
+    "WY" to R.drawable.wy,
+    "X3" to R.drawable.tui,
+    "XL" to R.drawable.la,
+    "XN" to R.drawable.xn,
     "XP" to R.drawable.xp,
-    "Y9" to R.drawable.y9,
-).mapKeys { it.key.uppercase(Locale.US) }
+    "Y4" to R.drawable.y4,
+    "Z2" to R.drawable.ak,
+    "ZH" to R.drawable.zh,
+    // Historical codes for saved passes. Current Hawaiian flights use AS.
+    "4M" to R.drawable.la,
+    "9W" to R.drawable.x9w,
+    "AU" to R.drawable.au,
+    "HA" to R.drawable.ha,
+    "NK" to R.drawable.nk,
+    "WG" to R.drawable.wg,
+    "WO" to R.drawable.wo,
+)
 
 private val FALLBACK_IMAGE_SIZES = listOf(
     400,
@@ -161,6 +232,13 @@ private fun AirlineLogo(airline: String?, logo: Int?) {
             painter = painter,
             contentDescription = "Airline logo",
             tint = Color.Unspecified,
+        )
+    } else if (airline == "Y9") {
+        // This code has identified both Lynx Air and Kish Air.
+        Text(
+            text = airline,
+            color = colorResource(R.color.boarding_pass_brand_ink),
+            style = MaterialTheme.typography.titleMedium,
         )
     } else {
         val painters = FALLBACK_IMAGE_SIZES.map {
