@@ -1,56 +1,34 @@
 package ca.amandeep.bcbpscanner.ui.boardingpass
 
 import android.content.Context
-import com.squareup.moshi.JsonAdapter
-import com.squareup.moshi.JsonClass
-import com.squareup.moshi.Moshi
-import com.squareup.moshi.Types
+import android.util.JsonReader
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.GlobalScope
 import kotlinx.coroutines.launch
 import java.util.Locale
 
 object AirportToNameMap {
-    fun getCityForCode(code: String): String =
-        cityNamesByAirportCode[code.uppercase(Locale.US)].orEmpty()
+    private var cities by mutableStateOf<Map<String, String>>(emptyMap())
 
-    private val moshi = Moshi.Builder().build()
-    private val airportListType =
-        Types.newParameterizedType(List::class.java, JsonAirport::class.java)
-    private val airportListAdapter: JsonAdapter<List<JsonAirport>> = moshi.adapter(airportListType)
-    private val cityListType = Types.newParameterizedType(List::class.java, JsonCity::class.java)
-    private val cityListAdapter: JsonAdapter<List<JsonCity>> = moshi.adapter(cityListType)
-
-    private val cityNamesByAirportCode = mutableMapOf<String, String>()
+    fun getCityForCode(code: String): String = cities[code.trim().uppercase(Locale.ROOT)].orEmpty()
 
     fun init(context: Context) {
-        GlobalScope.launch(Dispatchers.IO) {
-            val airportsJson =
-                context.assets.open("airports.json").bufferedReader().use { it.readText() }
-            val citiesJson =
-                context.assets.open("cities.json").bufferedReader().use { it.readText() }
-
-            val cityNamesByCityCode = mutableMapOf<String, String>()
-
-            cityListAdapter.fromJson(citiesJson)?.forEach { city ->
-                cityNamesByCityCode[city.code] = city.name
-            }
-            airportListAdapter.fromJson(airportsJson)?.forEach { airport ->
-                cityNamesByAirportCode[airport.code.uppercase(Locale.US)] =
-                    cityNamesByCityCode[airport.city_code].orEmpty()
+        val assets = context.assets
+        CoroutineScope(Dispatchers.IO).launch {
+            // Publish once so a pass opened during startup also receives its city labels.
+            cities = JsonReader(assets.open("airport-cities.json").bufferedReader()).use { reader ->
+                reader.beginObject()
+                val result = buildMap {
+                    while (reader.hasNext()) {
+                        put(reader.nextName(), reader.nextString())
+                    }
+                }
+                reader.endObject()
+                result
             }
         }
     }
-
-    @JsonClass(generateAdapter = true)
-    data class JsonAirport(
-        val code: String,
-        val city_code: String,
-    )
-
-    @JsonClass(generateAdapter = true)
-    data class JsonCity(
-        val code: String,
-        val name: String,
-    )
 }

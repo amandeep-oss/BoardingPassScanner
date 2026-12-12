@@ -4,7 +4,6 @@ plugins {
     id 'com.android.application'
     id 'org.jetbrains.kotlin.plugin.compose'
     id 'org.jmailen.kotlinter'
-    id 'com.google.devtools.ksp'
     id 'app.cash.licensee'
 }
 
@@ -96,9 +95,6 @@ dependencies {
 
     implementation Splitties.alertdialogMaterial
     implementation Splitties.pack.androidBase
-
-    implementation Square.moshi
-    ksp Square.moshi.kotlinCodegen
 
     implementation JakeWharton.timber
     implementation 'com.github.ajalt:timberkt:_'
