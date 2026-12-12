@@ -71,7 +71,7 @@ public enum Element {
     SEAT_NUMBER(MAN, 4, R, NNNa, "Seat Number"),
     CHECK_IN_SEQUENCE_NUMBER(MAN, 5, R, NNNN_f, "Check-in Sequence Number"),
     PASSENGER_STATUS(MAN, 1, R, f, "[0-9A-Z]", "Passenger Status", passengerStatus()),
-    CONDITIONALS_SIZE(MAN, 2, R, f, "[0-F]{2}", 16, "Field size of variable field (Conditional + Airline item 4)", hexValue()),
+    CONDITIONALS_SIZE(MAN, 2, R, f, "[0-9A-F]{2}", 16, "Field size of variable field (Conditional + Airline item 4)", hexValue()),
 
     // -------------------------------------------------------------------------
     // Conditional
@@ -79,7 +79,7 @@ public enum Element {
 
     BEGINNING_OF_VERSION_NUMBER(COND, 1, U, GREATER_THAN, "Beginning of version number"),
     VERSION_NUMBER(COND, 1, U, f, "[1-5]", 16, "Version number"),
-    UNIQUE_CONDITIONALS_SIZE(COND, 2, U, f, "[0-F]{2}", 16, "Field size of following structured message - unique", hexValue()),
+    UNIQUE_CONDITIONALS_SIZE(COND, 2, U, f, "[0-9A-F]{2}", 16, "Field size of following structured message - unique", hexValue()),
     PASSENGER_DESCRIPTION(COND, 1, U, f, "[0-9A-Z\\s]", "Passenger Description", passengerDescription()),
     SOURCE_OF_CHECK_IN(COND, 1, U, f, "[WKRMOTV\\s]", "Source of check-in", sourceOfCheckin()),
     SOURCE_OF_BOARDING_PASS_ISSUANCE(COND, 1, U, f, "[WKXRMOTV\\s]", "Source of Boarding Pass Issuance", sourceOfPassIssuance()),
@@ -89,7 +89,7 @@ public enum Element {
     BAGGAGE_TAG_LICENSE_PLATE(COND, 13, U, f, "Baggage Tag License Plate Number (s)"),
     FIRST_BAGGAGE_TAG_LICENSE_PLATE(COND, 13, U, f, "1st Non-Consecutive Baggage Tag License Plate Number"),
     SECOND_BAGGAGE_TAG_LICENSE_PLATE(COND, 13, U, f, "2nd Non-Consecutive Baggage Tag License Plate Number"),
-    REPEATED_CONDITIONALS_SIZE(COND, 2, R, f, "[0-F]{2}", 16, "Field size of following structured message - repeated", hexValue()),
+    REPEATED_CONDITIONALS_SIZE(COND, 2, R, f, "[0-9A-F]{2}", 16, "Field size of following structured message - repeated", hexValue()),
     AIRLINE_NUMERIC_CODE(COND, 3, R, N, "[0-9]{3}", 10, "Airline Numeric Code"),
     SERIAL_NUMBER(COND, 10, R, f, "Document Form/Serial Number"),
     SELECTEE_INDICATOR(COND, 1, R, f, "[\\s0-1]", "Selectee Indicator", selecteeIndicator()),
@@ -108,7 +108,7 @@ public enum Element {
 
     BEGINNING_OF_SECURITY_DATA(SEC, 1, U, CARET_OR_GREATER_THAN, "Beginning of security data"),
     TYPE_OF_SECURITY_DATA(SEC, 1, U, f, "Type of Security Data"),
-    LENGTH_OF_SECURITY_DATA(SEC, 2, U, f, "[0-F]{2}", 16, "Length of Security Data", hexValue()),
+    LENGTH_OF_SECURITY_DATA(SEC, 2, U, f, "[0-9A-F]{2}", 16, "Length of Security Data", hexValue()),
     SECURITY_DATA(SEC, U, f, "Security Data");
 
     // -------------------------------------------------------------------------
