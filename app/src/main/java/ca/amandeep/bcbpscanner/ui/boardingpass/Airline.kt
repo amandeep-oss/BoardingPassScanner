@@ -196,9 +196,10 @@ private val FALLBACK_IMAGE_SIZES = listOf(
 ).map { it to it / 4 }
 
 @Composable
-fun Airline(
+internal fun Airline(
     airline: String?,
     modifier: Modifier = Modifier,
+    motion: TicketTransition? = null,
 ) {
     val logo = iconMap[airline]?.horizontal
     Row(
@@ -207,11 +208,11 @@ fun Airline(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
-            AirlineLogo(airline, logo)
+            Box(Modifier.ticketPart(motion, TicketPart.Logo)) { AirlineLogo(airline, logo) }
         }
         allianceForAirline(airline)?.let {
             Icon(
-                modifier = Modifier.size(32.dp),
+                modifier = Modifier.size(32.dp).ticketDetail(motion),
                 painter = painterResource(id = it),
                 contentDescription = when (it) {
                     R.drawable.star_alliance -> "Star Alliance"

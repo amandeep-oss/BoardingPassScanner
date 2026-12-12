@@ -5,6 +5,7 @@ import androidx.annotation.StringRes
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -14,13 +15,21 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -30,6 +39,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -37,6 +47,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.painterResource
@@ -50,11 +61,17 @@ import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import ca.amandeep.bcbpscanner.R
+import ca.amandeep.bcbpscanner.flightlog.FlightLogEntry
+import ca.amandeep.bcbpscanner.flightlog.flightDate
+import ca.amandeep.bcbpscanner.flightlog.marketingCarrier
 import ca.amandeep.bcbpscanner.ui.theme.BCBPScannerTheme
 import com.ncredinburgh.iata.model.FlightSegment
 import com.ncredinburgh.iata.model.IataCode
 import com.ncredinburgh.iata.specs.Element
-import java.text.SimpleDateFormat
+import kotlinx.coroutines.launch
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
 import java.util.Locale
 
 private enum class PassField(
@@ -96,6 +113,7 @@ private fun SecurityIndicator(field: PassField, onExplain: (PassField) -> Unit) 
 @Composable
 private fun TicketFieldRows(
     vararg fields: Pair<PassField, String?>,
+    motion: TicketTransition? = null,
     onExplain: (PassField) -> Unit,
 ) {
     val visibleFields = fields.mapNotNull { (field, data) ->
@@ -106,7 +124,7 @@ private fun TicketFieldRows(
     val typography = MaterialTheme.typography
     val valueStyle = typography.titleMedium.copy(fontWeight = FontWeight.Bold)
     val textMeasurer = rememberTextMeasurer()
-    val widestText = visibleFields.maxOf { (field, data) ->
+    val textWidths = visibleFields.map { (field, data) ->
         maxOf(
             textMeasurer.measure(stringResource(field.label), style = typography.labelMedium, maxLines = 1).size.width,
             textMeasurer.measure(data, style = valueStyle, maxLines = 1).size.width,
@@ -116,14 +134,27 @@ private fun TicketFieldRows(
     val density = LocalDensity.current
     BoxWithConstraints(Modifier.fillMaxWidth()) {
         val spacingPx = with(density) { spacing.roundToPx() }
-        val cellWidth = widestText + with(density) { fieldHorizontalPadding.roundToPx() } * 2
+        val paddingPx = with(density) { fieldHorizontalPadding.roundToPx() } * 2
+        val widths = textWidths.map { maxOf(it + paddingPx, with(density) { 48.dp.roundToPx() }) }
+        val cellWidth = widths.max()
+        val freeSpace = constraints.maxWidth - spacingPx * (widths.size - 1) - widths.sum()
+        // Prefer equal columns, then give longer values (such as dates) room before wrapping.
         val columns = ((constraints.maxWidth + spacingPx) / (cellWidth + spacingPx))
             .coerceIn(1, visibleFields.size)
+        if (freeSpace >= 0 && columns < visibleFields.size) {
+            Row(horizontalArrangement = Arrangement.spacedBy(spacing)) {
+                visibleFields.forEachIndexed { index, (field, data) ->
+                    val width = widths[index] + freeSpace.toFloat() / widths.size
+                    ExplainedTicketField(field, data, onExplain, Modifier.weight(width), motion)
+                }
+            }
+            return@BoxWithConstraints
+        }
         Column(verticalArrangement = Arrangement.spacedBy(spacing)) {
             for (row in visibleFields.chunked(columns)) {
                 Row(horizontalArrangement = Arrangement.spacedBy(spacing)) {
                     for ((field, data) in row) {
-                        ExplainedTicketField(field, data, onExplain, Modifier.weight(1f))
+                        ExplainedTicketField(field, data, onExplain, Modifier.weight(1f), motion)
                     }
                 }
             }
@@ -151,9 +182,10 @@ private fun ExplainedTicketField(
     data: String,
     onExplain: (PassField) -> Unit,
     modifier: Modifier = Modifier,
+    motion: TicketTransition? = null,
 ) {
     val label = stringResource(field.label)
-    TicketField(field.label, data, modifier.explainableField(label) { onExplain(field) })
+    TicketField(field.label, data, modifier.explainableField(label) { onExplain(field) }, motion)
 }
 
 @Composable
@@ -199,20 +231,102 @@ internal fun TicketPerforation(height: Dp = 18.dp) {
 }
 
 @Composable
+internal fun SavedBoardingPass(
+    flight: FlightLogEntry,
+    motion: TicketTransition,
+    onEditDate: () -> Unit,
+    onRemove: () -> Unit,
+) {
+    TicketCard(
+        airline = flight.logoCarrier,
+        fromCity = flight.from,
+        toCity = flight.to,
+        flightNum = flight.flightLabel,
+        seat = flight.seat,
+        date = flight.date,
+        motion = motion,
+        menu = { FlightOptions(onEditDate, onRemove) },
+    )
+}
+
+@Composable
+private fun FlightOptions(onEditDate: () -> Unit, onRemove: () -> Unit) {
+    var expanded by remember { mutableStateOf(false) }
+    Box {
+        IconButton(onClick = { expanded = true }) {
+            Icon(Icons.Default.MoreVert, stringResource(R.string.flight_log_options), tint = colorResource(R.color.boarding_pass_brand_ink))
+        }
+        DropdownMenu(
+            expanded = expanded,
+            onDismissRequest = { expanded = false },
+            containerColor = colorResource(R.color.boarding_pass_sheet),
+        ) {
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.flight_log_edit_date)) },
+                onClick = {
+                    expanded = false
+                    onEditDate()
+                },
+            )
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.flight_log_remove)) },
+                onClick = {
+                    expanded = false
+                    onRemove()
+                },
+            )
+        }
+    }
+}
+
+@Composable
 fun BoardingPass(
     iataCode: IataCode,
     modifier: Modifier = Modifier,
 ) {
-    var explanation by remember(iataCode) { mutableStateOf<PassField?>(null) }
-    val explain: (PassField) -> Unit = { explanation = it }
+    val flights = iataCode.flightSegments
     val passenger = iataCode.passengerName.trim()
-    val flight = iataCode.firstFlightSegment
+    if (flights.size == 1) {
+        FlightTicket(passenger, flights.first(), modifier)
+        return
+    }
+
+    val pager = rememberPagerState { flights.size }
+    val scope = rememberCoroutineScope()
+    Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
+        HorizontalPager(
+            state = pager,
+            modifier = Modifier.weight(1f, fill = false),
+            verticalAlignment = Alignment.Top,
+        ) { index ->
+            FlightTicket(passenger, flights[index])
+        }
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            IconButton(
+                enabled = pager.currentPage > 0,
+                onClick = { scope.launch { pager.animateScrollToPage(pager.currentPage - 1) } },
+            ) {
+                Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, stringResource(R.string.boarding_pass_previous))
+            }
+            Text(
+                stringResource(R.string.boarding_pass_leg, pager.currentPage + 1, flights.size),
+                modifier = Modifier.weight(1f, fill = false),
+                style = MaterialTheme.typography.labelLarge,
+            )
+            IconButton(
+                enabled = pager.currentPage < flights.lastIndex,
+                onClick = { scope.launch { pager.animateScrollToPage(pager.currentPage + 1) } },
+            ) {
+                Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, stringResource(R.string.boarding_pass_next))
+            }
+        }
+    }
+}
+
+@Composable
+private fun FlightTicket(passenger: String, flight: FlightSegment, modifier: Modifier = Modifier) {
     val operatingCarrier = flight.operatingCarrierDesignator?.trim()?.uppercase(Locale.US)
-    val airline = (
-        flight.marketingCarrierDesignator
-            .let { if (it.isNullOrBlank()) null else it }
-            ?: operatingCarrier
-    )?.trim()?.uppercase(Locale.US)
+    val airline = flight.marketingCarrier ?: operatingCarrier
     val securityField = when (flight.selecteeIndicator?.trim()) {
         "1" -> PassField.Ssss
         "3" -> PassField.PreCheck
@@ -223,22 +337,58 @@ fun BoardingPass(
     val flightNum = flight.flightNumber.trimStart('0').trim().takeIf { it.isNotEmpty() }?.let { number ->
         listOfNotNull(operatingCarrier?.takeIf { it.isNotEmpty() }, number).joinToString(" ")
     }
-    val date = SimpleDateFormat("MMM d, yyyy", Locale.US)
-        .format(flight.dateOfFlight?.time ?: return)
-    val fromCity = flight.fromCity?.trim()?.uppercase(Locale.US) ?: return
-    val toCity = flight.toCity?.trim()?.uppercase(Locale.US) ?: return
+    val fromCity = flight.fromCity.orEmpty().trim().uppercase(Locale.ROOT).ifBlank { "—" }
+    val toCity = flight.toCity.orEmpty().trim().uppercase(Locale.ROOT).ifBlank { "—" }
     val frequentFlyer = listOfNotNull(
         flight.frequentFlyerDesignator?.trim()?.uppercase(Locale.US)?.takeIf { it.isNotEmpty() },
         flight.frequentFlyerNumber?.trim()?.takeIf { it.isNotEmpty() },
     ).joinToString(" ")
     val locator = flight.pNR?.trim()?.uppercase(Locale.US)
 
+    TicketCard(
+        airline = airline,
+        fromCity = fromCity,
+        toCity = toCity,
+        flightNum = flightNum,
+        seat = seat,
+        date = flight.flightDate,
+        modifier = modifier,
+        passenger = passenger,
+        securityField = securityField,
+        seq = seq,
+        locator = locator,
+        frequentFlyer = frequentFlyer,
+    )
+}
+
+@Composable
+private fun TicketCard(
+    airline: String?,
+    fromCity: String,
+    toCity: String,
+    flightNum: String?,
+    seat: String?,
+    date: LocalDate?,
+    modifier: Modifier = Modifier,
+    passenger: String = "",
+    securityField: PassField? = null,
+    seq: String? = null,
+    locator: String? = null,
+    frequentFlyer: String = "",
+    motion: TicketTransition? = null,
+    menu: (@Composable () -> Unit)? = null,
+) {
+    val locale = LocalConfiguration.current.locales[0]
+    val dateLabel = date?.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(locale))
+    var explanation by remember { mutableStateOf<PassField?>(null) }
+    val explain: (PassField) -> Unit = { explanation = it }
+
     Column(
         modifier = modifier
             .fillMaxWidth()
             .verticalScroll(rememberScrollState())
             .padding(horizontal = 12.dp)
-            .padding(top = 10.dp, bottom = 14.dp),
+            .padding(top = 10.dp, bottom = 12.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         Surface(
@@ -246,7 +396,15 @@ fun BoardingPass(
             shape = RoundedCornerShape(20.dp),
             color = colorResource(R.color.boarding_pass_brand_strip),
         ) {
-            Airline(airline, Modifier.padding(horizontal = 18.dp, vertical = 10.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Airline(
+                    airline,
+                    motion = motion,
+                    modifier = Modifier.weight(1f)
+                        .padding(start = 18.dp, end = if (menu == null) 18.dp else 0.dp, top = 10.dp, bottom = 10.dp),
+                )
+                if (menu != null) Box(Modifier.ticketDetail(motion)) { menu() }
+            }
         }
 
         Surface(
@@ -256,7 +414,7 @@ fun BoardingPass(
             contentColor = colorResource(R.color.boarding_pass_ink),
         ) {
             Column {
-                Route(fromCity, toCity, Modifier.padding(horizontal = 20.dp, vertical = 14.dp))
+                Route(fromCity, toCity, Modifier.padding(horizontal = 20.dp, vertical = 14.dp), motion)
                 TicketPerforation()
                 Column(
                     modifier = Modifier.padding(start = 12.dp, top = 4.dp, end = 12.dp, bottom = 16.dp),
@@ -275,19 +433,37 @@ fun BoardingPass(
                             securityField?.let { SecurityIndicator(it, explain) }
                         }
                     }
-                    TicketFieldRows(
-                        PassField.Flight to flightNum,
-                        PassField.Seat to seat,
-                        PassField.Sequence to seq,
-                        onExplain = explain,
-                    )
-                    TicketFieldRows(
-                        PassField.Date to date,
-                        PassField.Locator to locator,
-                        onExplain = explain,
-                    )
+                    if (menu != null) {
+                        TicketFieldRows(
+                            PassField.Flight to flightNum,
+                            PassField.Seat to seat,
+                            PassField.Date to dateLabel,
+                            motion = motion,
+                            onExplain = explain,
+                        )
+                    } else {
+                        TicketFieldRows(
+                            PassField.Flight to flightNum,
+                            PassField.Seat to seat,
+                            PassField.Sequence to seq,
+                            onExplain = explain,
+                        )
+                        TicketFieldRows(
+                            PassField.Date to dateLabel,
+                            PassField.Locator to locator,
+                            onExplain = explain,
+                        )
+                    }
                     if (frequentFlyer.isNotBlank()) {
                         ExplainedTicketField(PassField.FrequentFlyer, frequentFlyer, explain)
+                    }
+                    if (date == null) {
+                        Text(
+                            stringResource(R.string.boarding_pass_missing_date),
+                            modifier = Modifier.padding(horizontal = fieldHorizontalPadding),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = colorResource(R.color.boarding_pass_secondary),
+                        )
                     }
                 }
             }
@@ -304,15 +480,22 @@ private fun TicketField(
     @StringRes label: Int,
     data: String,
     modifier: Modifier = Modifier,
+    motion: TicketTransition? = null,
 ) {
     Column(modifier, verticalArrangement = Arrangement.Center) {
         Text(
             text = stringResource(label),
+            modifier = Modifier.ticketDetail(motion),
             style = MaterialTheme.typography.labelMedium,
             color = colorResource(R.color.boarding_pass_secondary),
         )
         Text(
             text = data,
+            modifier = if (label == R.string.boarding_pass_flight) {
+                Modifier.ticketPart(motion, TicketPart.Flight)
+            } else {
+                Modifier.ticketDetail(motion)
+            },
             style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
         )
     }

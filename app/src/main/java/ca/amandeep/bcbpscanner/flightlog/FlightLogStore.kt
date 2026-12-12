@@ -16,7 +16,12 @@ internal class FlightLogStore(context: Context) {
     fun save(entries: List<FlightLogEntry>): List<FlightLogEntry> = update { flights ->
         flights.toMutableList().apply {
             for (entry in entries) {
-                if (none { it.matchesScannedFlight(entry) }) add(entry)
+                val index = indexOfFirst { it.matchesScannedFlight(entry) }
+                if (index < 0) {
+                    add(entry)
+                } else if (entry.marketingCarrier != null) {
+                    this[index] = this[index].copy(marketingCarrier = entry.marketingCarrier)
+                }
             }
         }
     }
@@ -57,6 +62,7 @@ internal class FlightLogStore(context: Context) {
                 from = item.getString("from"),
                 to = item.getString("to"),
                 carrier = item.getString("carrier"),
+                marketingCarrier = item.optString("marketingCarrier").takeIf { it.isNotBlank() },
                 flightNumber = item.getString("flightNumber"),
                 date = date,
                 seat = item.optString("seat").takeIf { it.isNotEmpty() },
@@ -74,6 +80,7 @@ internal class FlightLogStore(context: Context) {
                     .put("from", flight.from)
                     .put("to", flight.to)
                     .put("carrier", flight.carrier)
+                    .put("marketingCarrier", flight.marketingCarrier)
                     .put("flightNumber", flight.flightNumber)
                     .put("date", flight.date.toString())
                     .put("scannedDate", flight.scannedDate.toString())

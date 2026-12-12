@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
@@ -35,10 +36,11 @@ import ca.amandeep.bcbpscanner.ui.theme.BCBPScannerTheme
  * @param toCity The IATA code of the arrival city.
  */
 @Composable
-fun Route(
+internal fun Route(
     fromCity: String,
     toCity: String,
     modifier: Modifier = Modifier,
+    motion: TicketTransition? = null,
 ) {
     val codeStyle = MaterialTheme.typography.displayMedium.copy(fontWeight = FontWeight.Black)
     val codeSize = TextAutoSize.StepBased(minFontSize = 24.sp, maxFontSize = codeStyle.fontSize)
@@ -49,20 +51,20 @@ fun Route(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
-                modifier = Modifier.weight(1.0f),
+                modifier = Modifier.weight(1.0f).wrapContentWidth(Alignment.Start).ticketPart(motion, TicketPart.From),
                 text = fromCity,
                 style = codeStyle,
                 autoSize = codeSize,
                 maxLines = 1,
             )
             Icon(
-                modifier = Modifier.size(26.dp),
+                modifier = Modifier.size(26.dp).ticketPart(motion, TicketPart.Plane),
                 painter = painterResource(id = R.drawable.ic_plane),
                 tint = LocalContentColor.current,
                 contentDescription = null,
             )
             Text(
-                modifier = Modifier.weight(1.0f),
+                modifier = Modifier.weight(1.0f).wrapContentWidth(Alignment.End).ticketPart(motion, TicketPart.To),
                 text = toCity,
                 style = codeStyle,
                 autoSize = codeSize,
@@ -71,7 +73,7 @@ fun Route(
             )
         }
         Row(
-            Modifier.fillMaxWidth(),
+            Modifier.fillMaxWidth().ticketDetail(motion),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.Top,
         ) {

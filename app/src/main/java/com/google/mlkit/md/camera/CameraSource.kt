@@ -18,8 +18,11 @@
 
 package com.google.mlkit.md.camera
 
+import android.animation.ObjectAnimator
 import android.content.Context
+import android.graphics.Color
 import android.graphics.ImageFormat
+import android.graphics.drawable.ColorDrawable
 import android.hardware.Camera
 import android.hardware.Camera.CameraInfo
 import android.hardware.Camera.Parameters
@@ -194,7 +197,20 @@ class CameraSource(private val graphicOverlay: GraphicOverlay) {
 
         camera.parameters = parameters
 
-        camera.setPreviewCallbackWithBuffer(processingRunnable::setNextFrame)
+        // Cover the initial exposure jump without delaying detection or the scanner controls.
+        val cover = ColorDrawable(Color.BLACK)
+        graphicOverlay.foreground = cover
+        var firstFrame = true
+        camera.setPreviewCallbackWithBuffer { data, source ->
+            if (firstFrame) {
+                firstFrame = false
+                ObjectAnimator.ofInt(cover, "alpha", 255, 0).apply {
+                    duration = 320
+                    start()
+                }
+            }
+            processingRunnable.setNextFrame(data, source)
+        }
 
         // Four frame buffers are needed for working with the camera:
         //

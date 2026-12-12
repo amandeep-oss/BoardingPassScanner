@@ -1,5 +1,3 @@
-@file:OptIn(ExperimentalMaterial3Api::class)
-
 package ca.amandeep.bcbpscanner
 
 import android.Manifest
@@ -17,11 +15,8 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -37,6 +32,7 @@ import ca.amandeep.bcbpscanner.ScanningViewModel.State
 import ca.amandeep.bcbpscanner.databinding.CameraBinding
 import ca.amandeep.bcbpscanner.flightlog.FlightLogScreen
 import ca.amandeep.bcbpscanner.ui.boardingpass.BoardingPass
+import ca.amandeep.bcbpscanner.ui.boardingpass.BoardingPassDialog
 import ca.amandeep.bcbpscanner.ui.camera.CameraOverlay
 import ca.amandeep.bcbpscanner.ui.camera.PermissionRequestScreen
 import ca.amandeep.bcbpscanner.ui.theme.BCBPScannerTheme
@@ -105,9 +101,6 @@ class ScanningActivity : ComponentActivity() {
             }
 
             BCBPScannerTheme {
-                val sheetState = rememberModalBottomSheetState(
-                    skipPartiallyExpanded = true,
-                )
                 if (state == State.FlightLog) {
                     FlightLogScreen(
                         flights = savedFlights,
@@ -165,13 +158,7 @@ class ScanningActivity : ComponentActivity() {
 
                 val detectedPass = state as? State.Detected
                 if (detectedPass != null) {
-                    ModalBottomSheet(
-                        sheetState = sheetState,
-                        containerColor = colorResource(R.color.boarding_pass_sheet),
-                        contentColor = colorResource(R.color.boarding_pass_ink),
-                        dragHandle = null,
-                        onDismissRequest = viewModel::dismissPass,
-                    ) {
+                    BoardingPassDialog(onDismiss = viewModel::dismissPass) {
                         BoardingPass(iataCode = detectedPass.code)
                     }
                 }
