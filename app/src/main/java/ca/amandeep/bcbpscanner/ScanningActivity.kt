@@ -3,20 +3,32 @@
 package ca.amandeep.bcbpscanner
 
 import android.Manifest
+import android.content.ContentResolver
+import android.content.Intent
+import android.net.Uri
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.viewModels
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.colorResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidViewBinding
+import androidx.core.content.IntentCompat
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ca.amandeep.bcbpscanner.ScanningViewModel.State
@@ -34,9 +46,27 @@ class ScanningActivity : ComponentActivity() {
     private val viewModel by viewModels<ScanningViewModel>()
     private val importBarcodeLauncher = ImportBarcodeLauncher(
         activity = this,
+        onBegin = { viewModel.startImport() },
         onBarcodeSelected = { viewModel.setDetected(it) },
-        onCancel = { viewModel.setStateDetecting() },
+        onCancel = { viewModel.cancelImport() },
     )
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        handleSharedImage(intent)
+    }
+
+    private fun handleSharedImage(intent: Intent) {
+        if (intent.action != Intent.ACTION_SEND || intent.type?.startsWith("image/") != true) return
+        val image = IntentCompat.getParcelableExtra(intent, Intent.EXTRA_STREAM, Uri::class.java)
+            ?: intent.clipData?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.uri
+        if (image?.scheme == ContentResolver.SCHEME_CONTENT) {
+            importBarcodeLauncher.importImage(image)
+        } else {
+            importBarcodeLauncher.showInvalidImage()
+        }
+    }
 
     @OptIn(
         ExperimentalPermissionsApi::class,
@@ -48,6 +78,7 @@ class ScanningActivity : ComponentActivity() {
             lifecycleOwner = this,
             viewModelProvider = ViewModelProvider(this),
         )
+        if (savedInstanceState == null) handleSharedImage(intent)
 
         setContent {
             val state by viewModel.stateFlow.collectAsStateWithLifecycle()
@@ -65,7 +96,23 @@ class ScanningActivity : ComponentActivity() {
                 val sheetState = rememberModalBottomSheetState(
                     skipPartiallyExpanded = true,
                 )
-                if (cameraPermissionState.status.isGranted) {
+                if (state == State.Importing) {
+                    Surface(
+                        modifier = Modifier.fillMaxSize(),
+                        color = colorResource(R.color.boarding_pass_sheet),
+                        contentColor = colorResource(R.color.boarding_pass_ink),
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Column(
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.spacedBy(14.dp),
+                            ) {
+                                CircularProgressIndicator(color = colorResource(R.color.boarding_pass_ink))
+                                Text(stringResource(R.string.reading_boarding_pass))
+                            }
+                        }
+                    }
+                } else if (cameraPermissionState.status.isGranted) {
                     Box(Modifier.fillMaxSize()) {
                         // The camera preview is an Android view
                         AndroidViewBinding(

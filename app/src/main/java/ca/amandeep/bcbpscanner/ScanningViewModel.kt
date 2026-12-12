@@ -39,6 +39,8 @@ class ScanningViewModel(application: Application) : AndroidViewModel(application
 
         data object Detecting : State
 
+        data object Importing : State
+
         open class Detected(val code: IataCode) : State
 
         class DetectedAndStopped(code: IataCode) : Detected(code), State
@@ -46,14 +48,16 @@ class ScanningViewModel(application: Application) : AndroidViewModel(application
         data object Searching : State
 
         val isStopped: Boolean
-            get() = this is Stopped || this is DetectedAndStopped
+            get() = this is Stopped || this is DetectedAndStopped || this is Importing
 
         fun asStopped() = when (this) {
+            Importing -> this
             is Detected -> DetectedAndStopped(code)
             else -> Stopped
         }
 
         fun asDetecting() = when (this) {
+            Importing -> this
             is DetectedAndStopped -> Detected(code)
             else -> Detecting
         }
@@ -66,6 +70,14 @@ class ScanningViewModel(application: Application) : AndroidViewModel(application
 
     fun setStateDetecting() {
         state = state.asDetecting()
+    }
+
+    fun startImport() {
+        state = State.Importing
+    }
+
+    fun cancelImport() {
+        if (state == State.Importing) state = State.Detecting
     }
 
     fun dismissPass() {
@@ -92,7 +104,7 @@ class ScanningViewModel(application: Application) : AndroidViewModel(application
 
     fun setDetected(barcode: IataCode) {
         state = when (state) {
-            is State.DetectedAndStopped, State.Stopped -> State.DetectedAndStopped(barcode)
+            is State.DetectedAndStopped, State.Stopped, State.Importing -> State.DetectedAndStopped(barcode)
             else -> State.Detected(barcode)
         }
     }

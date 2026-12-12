@@ -50,6 +50,7 @@ class ScanningCameraController(
                 d { "Current workflow state: ${state.javaClass}" }
                 when (state) {
                     ScanningViewModel.State.Stopped,
+                    ScanningViewModel.State.Importing,
                     is ScanningViewModel.State.DetectedAndStopped,
                     ->
                         preview?.stop()

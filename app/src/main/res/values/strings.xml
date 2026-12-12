@@ -17,4 +17,6 @@
     <string name="boarding_pass_date">Date</string>
     <string name="boarding_pass_locator">Locator</string>
     <string name="boarding_pass_frequent_flyer">Frequent flyer</string>
+    <string name="barcode_fail_open_body">This image could not be opened. Try sharing another image of the boarding pass.</string>
+    <string name="reading_boarding_pass">Reading boarding pass</string>
 </resources>

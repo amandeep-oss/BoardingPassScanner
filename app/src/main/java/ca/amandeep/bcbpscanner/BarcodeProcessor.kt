@@ -29,6 +29,7 @@ class BarcodeProcessor(
 ) :
     FrameProcessorBase<List<IataCode>>() {
     private val cameraReticleAnimator: CameraReticleAnimator = CameraReticleAnimator(graphicOverlay)
+    private val scanner = createScanner()
 
     override fun detectInImage(image: InputImage): Task<List<IataCode>> =
         scanner.process(image).continueWith {
@@ -75,7 +76,7 @@ class BarcodeProcessor(
         return ValueAnimator.ofFloat(0f, endProgress).apply {
             duration = DELAY_LENGTH
             addUpdateListener {
-                if ((animatedValue as Float).compareTo(endProgress) >= 0) {
+                if (scanningViewModel.state == State.Searching && (animatedValue as Float) >= endProgress) {
                     graphicOverlay.clear()
                     graphicOverlay += BarcodeScrimGraphic(graphicOverlay)
                     scanningViewModel.setDetected(barcode)
@@ -103,7 +104,7 @@ class BarcodeProcessor(
         private const val SHOULD_DELAY = true
         private const val DELAY_LENGTH = 1000L
 
-        val scanner = BarcodeScanning.getClient(
+        fun createScanner() = BarcodeScanning.getClient(
             BarcodeScannerOptions.Builder()
                 .setBarcodeFormats(
                     Barcode.FORMAT_DATA_MATRIX,
