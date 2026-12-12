@@ -4,15 +4,33 @@ import android.Manifest
 import android.app.Application
 import android.os.SystemClock
 import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.viewModelScope
+import ca.amandeep.bcbpscanner.flightlog.FlightLogEntry
+import ca.amandeep.bcbpscanner.flightlog.FlightLogStore
 import com.ncredinburgh.iata.model.IataCode
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import splitties.experimental.ExperimentalSplittiesApi
 import splitties.permissions.hasPermission
+import java.time.LocalDate
 
 class ScanningViewModel(application: Application) : AndroidViewModel(application) {
     private val dismissedPasses = mutableMapOf<IataCode, Long?>()
+    private val flightLog = FlightLogStore(application)
+    private val flightLogMutex = Mutex()
 
     val flashOnFlow = MutableStateFlow(false)
+    val savedFlights = MutableStateFlow<List<FlightLogEntry>>(emptyList())
+    val flightLogError = MutableStateFlow<Int?>(null)
+
+    init {
+        updateFlightLog(flightLog::read)
+    }
 
     var flashOn: Boolean
         get() = flashOnFlow.value
@@ -41,6 +59,8 @@ class ScanningViewModel(application: Application) : AndroidViewModel(application
 
         data object Importing : State
 
+        data object FlightLog : State
+
         open class Detected(val code: IataCode) : State
 
         class DetectedAndStopped(code: IataCode) : Detected(code), State
@@ -48,16 +68,16 @@ class ScanningViewModel(application: Application) : AndroidViewModel(application
         data object Searching : State
 
         val isStopped: Boolean
-            get() = this is Stopped || this is DetectedAndStopped || this is Importing
+            get() = this is Stopped || this is DetectedAndStopped || this is Importing || this is FlightLog
 
         fun asStopped() = when (this) {
-            Importing -> this
+            Importing, FlightLog -> this
             is Detected -> DetectedAndStopped(code)
             else -> Stopped
         }
 
         fun asDetecting() = when (this) {
-            Importing -> this
+            Importing, FlightLog -> this
             is DetectedAndStopped -> Detected(code)
             else -> Detecting
         }
@@ -78,6 +98,36 @@ class ScanningViewModel(application: Application) : AndroidViewModel(application
 
     fun cancelImport() {
         if (state == State.Importing) state = State.Detecting
+    }
+
+    fun openFlightLog() {
+        (state as? State.Detected)?.let { dismissedPasses[it.code] = null }
+        state = State.FlightLog
+        updateFlightLog(flightLog::read)
+    }
+
+    fun closeFlightLog() {
+        state = State.Detecting
+    }
+
+    fun removeFlight(id: String) = updateFlightLog { flightLog.remove(id) }
+
+    fun changeFlightDate(id: String, date: LocalDate) = updateFlightLog { flightLog.changeDate(id, date) }
+
+    private fun updateFlightLog(update: () -> List<FlightLogEntry>) {
+        viewModelScope.launch {
+            flightLogMutex.withLock {
+                try {
+                    savedFlights.value = withContext(Dispatchers.IO) { update() }
+                } catch (error: CancellationException) {
+                    throw error
+                } catch (_: FlightLogStore.DuplicateFlightException) {
+                    flightLogError.value = R.string.flight_log_duplicate
+                } catch (_: Exception) {
+                    flightLogError.value = R.string.flight_log_error
+                }
+            }
+        }
     }
 
     fun dismissPass() {
@@ -105,7 +155,12 @@ class ScanningViewModel(application: Application) : AndroidViewModel(application
     fun setDetected(barcode: IataCode) {
         state = when (state) {
             is State.DetectedAndStopped, State.Stopped, State.Importing -> State.DetectedAndStopped(barcode)
+            State.FlightLog -> return
             else -> State.Detected(barcode)
+        }
+        val flights = barcode.flightSegments.mapNotNull(FlightLogEntry::from)
+        if (flights.isNotEmpty()) {
+            updateFlightLog { flightLog.save(flights) }
         }
     }
 

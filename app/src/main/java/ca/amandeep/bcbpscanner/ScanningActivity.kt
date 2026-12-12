@@ -7,7 +7,9 @@ import android.content.ContentResolver
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
+import android.widget.Toast
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.viewModels
 import androidx.compose.foundation.layout.Arrangement
@@ -33,6 +35,7 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ca.amandeep.bcbpscanner.ScanningViewModel.State
 import ca.amandeep.bcbpscanner.databinding.CameraBinding
+import ca.amandeep.bcbpscanner.flightlog.FlightLogScreen
 import ca.amandeep.bcbpscanner.ui.boardingpass.BoardingPass
 import ca.amandeep.bcbpscanner.ui.camera.CameraOverlay
 import ca.amandeep.bcbpscanner.ui.camera.PermissionRequestScreen
@@ -83,8 +86,17 @@ class ScanningActivity : ComponentActivity() {
         setContent {
             val state by viewModel.stateFlow.collectAsStateWithLifecycle()
             val flashOn by viewModel.flashOnFlow.collectAsStateWithLifecycle()
+            val savedFlights by viewModel.savedFlights.collectAsStateWithLifecycle()
+            val logError by viewModel.flightLogError.collectAsStateWithLifecycle()
 
             val cameraPermissionState = rememberPermissionState(permission = Manifest.permission.CAMERA)
+            BackHandler(enabled = state == State.FlightLog, onBack = viewModel::closeFlightLog)
+            LaunchedEffect(logError) {
+                logError?.let { error ->
+                    Toast.makeText(this@ScanningActivity, error, Toast.LENGTH_SHORT).show()
+                    viewModel.flightLogError.value = null
+                }
+            }
             // Start detecting when the permission is granted.
             LaunchedEffect(cameraPermissionState) {
                 if (cameraPermissionState.status.isGranted) {
@@ -96,7 +108,14 @@ class ScanningActivity : ComponentActivity() {
                 val sheetState = rememberModalBottomSheetState(
                     skipPartiallyExpanded = true,
                 )
-                if (state == State.Importing) {
+                if (state == State.FlightLog) {
+                    FlightLogScreen(
+                        flights = savedFlights,
+                        onBack = viewModel::closeFlightLog,
+                        onRemove = viewModel::removeFlight,
+                        onChangeDate = viewModel::changeFlightDate,
+                    )
+                } else if (state == State.Importing) {
                     Surface(
                         modifier = Modifier.fillMaxSize(),
                         color = colorResource(R.color.boarding_pass_sheet),
@@ -133,11 +152,13 @@ class ScanningActivity : ComponentActivity() {
                             isFlashOn = flashOn,
                             setFlash = { viewModel.flashOn = !flashOn },
                             onOpenLibrary = importBarcodeLauncher::launch,
+                            onOpenFlightLog = viewModel::openFlightLog,
                         )
                     }
                 } else {
                     PermissionRequestScreen(
                         onOpenLibrary = importBarcodeLauncher::launch,
+                        onOpenFlightLog = viewModel::openFlightLog,
                         launchCameraPermissionRequest = cameraPermissionState::launchPermissionRequest,
                     )
                 }

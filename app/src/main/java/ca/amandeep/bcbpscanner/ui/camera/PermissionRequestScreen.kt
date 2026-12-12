@@ -31,6 +31,7 @@ import ca.amandeep.bcbpscanner.ui.theme.BCBPScannerTheme
 @Composable
 fun PermissionRequestScreen(
     onOpenLibrary: () -> Unit,
+    onOpenFlightLog: () -> Unit,
     launchCameraPermissionRequest: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -68,6 +69,9 @@ fun PermissionRequestScreen(
                     ) {
                         Text(stringResource(R.string.open_photo_library))
                     }
+                    OutlinedButton(onClick = onOpenFlightLog, modifier = Modifier.fillMaxWidth()) {
+                        Text(stringResource(R.string.flight_log))
+                    }
                 }
             }
         }
@@ -81,6 +85,7 @@ private fun PermissionRequestScreenPreview() {
     BCBPScannerTheme {
         PermissionRequestScreen(
             onOpenLibrary = {},
+            onOpenFlightLog = {},
             launchCameraPermissionRequest = {},
         )
     }

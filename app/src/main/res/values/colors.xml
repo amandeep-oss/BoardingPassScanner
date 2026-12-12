@@ -12,4 +12,5 @@
     <color name="boarding_pass_ink">#241F1A</color>
     <color name="boarding_pass_secondary">#66594C</color>
     <color name="boarding_pass_perforation">#AA9681</color>
+    <color name="flight_log_rail">#995D12</color>
 </resources>

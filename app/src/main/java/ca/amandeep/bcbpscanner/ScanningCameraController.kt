@@ -51,6 +51,7 @@ class ScanningCameraController(
                 when (state) {
                     ScanningViewModel.State.Stopped,
                     ScanningViewModel.State.Importing,
+                    ScanningViewModel.State.FlightLog,
                     is ScanningViewModel.State.DetectedAndStopped,
                     ->
                         preview?.stop()
