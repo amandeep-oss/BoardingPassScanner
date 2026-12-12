@@ -11,6 +11,9 @@ Some features of the app:
 * See if the boarding pass is TSA PreCheck approved.
 
 ## Development
+
+[Updating and validating the offline airport map](docs/airports.md)
+
 [![Build with Gradle](https://github.com/amandeepg/BoardingPassScanner/actions/workflows/gradle.yml/badge.svg)](https://github.com/amandeepg/BoardingPassScanner/actions/workflows/gradle.yml)
 
 Install JDK 25 and Android SDK Platform 37.2, then run `./gradlew assembleDebug --quiet --console=plain` from the repository root.

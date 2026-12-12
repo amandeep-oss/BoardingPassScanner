@@ -17,6 +17,8 @@ jobs:
 
     steps:
       - uses: actions/checkout@v6
+      - name: Validate offline airport map
+        run: python3 tools/update_airports.py
       - name: Set up JDK
         uses: actions/setup-java@v6
         with:
