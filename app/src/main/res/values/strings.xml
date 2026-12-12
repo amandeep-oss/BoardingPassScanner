@@ -17,6 +17,17 @@
     <string name="boarding_pass_date">Date</string>
     <string name="boarding_pass_locator">Locator</string>
     <string name="boarding_pass_frequent_flyer">Frequent flyer</string>
+    <string name="boarding_pass_ssss">SSSS</string>
+    <string name="boarding_pass_explain_field">Explain %1$s</string>
+    <string name="boarding_pass_explanation_done">Got it</string>
+    <string name="boarding_pass_explain_flight">The operating airline’s code and flight number. On a codeshare, the logo can show the airline that marketed the flight.</string>
+    <string name="boarding_pass_explain_seat">The seat assignment recorded when this pass was issued. The airline may update it later.</string>
+    <string name="boarding_pass_explain_sequence">The airline’s check-in sequence number for this flight. It shows your place in the check-in order.</string>
+    <string name="boarding_pass_explain_date">The flight date is encoded as a day of the year. The app infers the year.</string>
+    <string name="boarding_pass_explain_locator">The airline’s booking reference, also called a PNR. It may give access to the reservation, so keep it private.</string>
+    <string name="boarding_pass_explain_frequent_flyer">The loyalty program and membership number attached to this flight’s check-in. The airline handles mileage credit.</string>
+    <string name="boarding_pass_explain_precheck">This barcode carries the TSA PreCheck indicator for this flight. TSA PreCheck offers expedited screening at participating checkpoints.</string>
+    <string name="boarding_pass_explain_ssss">Secondary Security Screening Selection. This barcode indicates that additional airport security screening is required.</string>
     <string name="barcode_fail_open_body">This image could not be opened. Try sharing another image of the boarding pass.</string>
     <string name="reading_boarding_pass">Reading boarding pass</string>
 </resources>

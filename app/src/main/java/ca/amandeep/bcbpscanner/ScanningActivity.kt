@@ -151,7 +151,7 @@ class ScanningActivity : ComponentActivity() {
                         dragHandle = null,
                         onDismissRequest = viewModel::dismissPass,
                     ) {
-                        BoardingPass(detectedPass.code)
+                        BoardingPass(iataCode = detectedPass.code)
                     }
                 }
             }
