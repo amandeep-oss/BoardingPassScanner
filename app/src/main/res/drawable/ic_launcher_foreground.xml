@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <group
+        android:translateX="54"
+        android:translateY="54">
+        <group android:rotation="-8">
+            <path
+                android:fillColor="@color/boarding_pass_brand_ink"
+                android:pathData="M1,-18.5 H-20.5 Q-26,-18.5 -26,-13 V-3.2 a3.2,3.2 0,0 1,0 6.4 V13 Q-26,18.5 -20.5,18.5 H1 Z" />
+            <path
+                android:fillColor="@color/boarding_pass_brand_strip"
+                android:pathData="M0,-18.5 H20.5 Q26,-18.5 26,-13 V13 Q26,18.5 20.5,18.5 H0 Z" />
+            <group
+                android:rotation="45"
+                android:scaleX="0.88"
+                android:scaleY="0.88"
+                android:translateX="-12">
+                <path
+                    android:fillColor="@color/boarding_pass_brand_strip"
+                    android:pathData="M0,-13 C1.5,-13 2.25,-11 2.25,-9 V-4 L11.1,1.7 Q12,2.3 12,3.4 V5 L2.1,2 1.6,8 5,10.8 V12.5 L0,11.2 -5,12.5 V10.8 L-1.6,8 -2.1,2 -12,5 V3.4 Q-12,2.3 -11.1,1.7 L-2.25,-4 V-9 C-2.25,-11 -1.5,-13 0,-13 Z" />
+            </group>
+            <path
+                android:fillColor="@color/boarding_pass_brand_ink"
+                android:pathData="M3.1,-10.5 h1.94 v21 H3.1 Z M6.59,-10.5 h3.26 v21 H6.59 Z M11.47,-10.5 h1.47 v21 H11.47 Z M14.65,-10.5 h2.79 v21 H14.65 Z M19.15,-10.5 h1.55 v21 H19.15 Z" />
+        </group>
+        <path
+            android:pathData="M-1,-2 H28.5"
+            android:strokeColor="#EF393E"
+            android:strokeLineCap="round"
+            android:strokeWidth="3.5" />
+    </group>
+</vector>

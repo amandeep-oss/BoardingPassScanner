@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <group
+        android:translateX="54"
+        android:translateY="54">
+        <group>
+            <!-- Leave a clear gap around the horizontal beam, independent of ticket rotation. -->
+            <clip-path android:pathData="M-36,-36 H36 V-5.5 H2 a3.5,3.5 0,0 0,0 7 H36 V36 H-36 Z" />
+            <group android:rotation="-8">
+                <!-- The plane and the inside of the stub are transparent cutouts. -->
+                <path
+                    android:fillColor="#FFFFFF"
+                    android:fillType="evenOdd"
+                    android:pathData="M-20.5,-18.5 H20.5 Q26,-18.5 26,-13 V13 Q26,18.5 20.5,18.5 H-20.5 Q-26,18.5 -26,13 V3.2 a3.2,3.2 0,0 0,0 -6.4 V-13 Q-26,-18.5 -20.5,-18.5 Z
+                        M0,-15.8 H20.5 Q23.3,-15.8 23.3,-13 V13 Q23.3,15.8 20.5,15.8 H0 Z
+                        M-3.91 -8.09 C-2.98 -7.16 -3.76 -5.44 -5.00 -4.20 L-8.11 -1.09 L-6.15 7.96 Q-5.96 8.90 -6.65 9.58 L-7.64 10.58 L-11.94 2.55 L-15.98 5.97 L-15.61 9.83 L-16.67 10.89 L-18.97 6.97 L-22.89 4.67 L-21.83 3.61 L-17.97 3.98 L-14.55 -0.06 L-22.58 -4.36 L-21.58 -5.35 Q-20.90 -6.04 -19.96 -5.85 L-10.91 -3.89 L-7.80 -7.00 C-6.56 -8.24 -4.84 -9.02 -3.91 -8.09 Z" />
+                <path
+                    android:fillColor="#FFFFFF"
+                    android:pathData="M3,-11 h2.2 v22 H3 Z M7.1,-11 h3.4 v22 H7.1 Z M12.5,-11 h1.9 v22 H12.5 Z M16.4,-11 h3 v22 H16.4 Z" />
+            </group>
+        </group>
+        <path
+            android:pathData="M2,-2 H28.5"
+            android:strokeColor="#FFFFFF"
+            android:strokeLineCap="round"
+            android:strokeWidth="3.5" />
+    </group>
+</vector>
