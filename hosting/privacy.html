@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <meta name="description" content="How Boarding Pass Scanner reads a barcode, what goes into your flight log and how to delete your data.">
+  <meta name="referrer" content="no-referrer">
+  <title>Privacy Policy · Boarding Pass Scanner</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      --paper: #faf7f0;
+      --ink: #241f1a;
+      --text: #40372e;
+      --muted: #66594c;
+      --link: #89500a;
+      --rule: #dccdb9;
+      --band: #f1e7d8;
+      --wash: #f9e0af;
+      font-family: system-ui, sans-serif;
+      font-size: 100%;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --paper: #1f1d1a;
+        --ink: #f8f2e8;
+        --text: #e5dacc;
+        --muted: #cbbdaf;
+        --link: #ebb95f;
+        --rule: #53473c;
+        --band: #2b2723;
+        --wash: #443422;
+      }
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    body { margin: 0; background: var(--paper); color: var(--text); line-height: 1.7; }
+    .wrap { width: min(67rem, 100% - clamp(2.5rem, 9vw, 7rem)); margin-inline: auto; }
+    a {
+      color: var(--link);
+      text-underline-offset: .22em;
+      text-decoration-thickness: .08em;
+      transition: color 150ms ease, text-decoration-thickness 150ms ease;
+    }
+    a:hover { text-decoration-thickness: .16em; }
+    a:focus-visible { outline: 2px solid var(--link); outline-offset: 4px; border-radius: 2px; }
+    .skip { position: absolute; inset: .75rem auto auto .75rem; translate: 0 -200%; }
+    .skip:focus { translate: 0; background: var(--paper); padding: .5rem .75rem; z-index: 1; }
+    .masthead {
+      border-block-end: 1px solid var(--rule);
+      background: linear-gradient(110deg, var(--band) 32%, var(--wash));
+    }
+    .masthead .wrap { padding-block: clamp(2.25rem, 7vw, 5.25rem) clamp(2.75rem, 7vw, 5rem); }
+    .brand { display: flex; align-items: center; gap: .8rem; color: var(--ink); font-weight: 680; }
+    .brand img { width: 3.25rem; height: 3.25rem; flex: none; }
+    h1, h2 { margin: 0; font-family: ui-serif, Georgia, serif; font-weight: 500; color: var(--ink); }
+    h1 { font-size: clamp(3rem, 9vw, 6.25rem); line-height: 1.02; letter-spacing: -.052em; margin-block: 1.25rem .9rem; }
+    .date { margin: 0; color: var(--muted); font-size: .9375rem; }
+    .layout {
+      display: grid;
+      grid-template-columns: minmax(11rem, 1fr) minmax(0, 2.6fr);
+      column-gap: clamp(2rem, 7vw, 6rem);
+      align-items: start;
+      padding-block: clamp(2rem, 6vw, 4rem) clamp(3.25rem, 8vw, 6rem);
+    }
+    nav { position: sticky; top: 2rem; font-size: .9375rem; }
+    nav h2 { font: 650 .8125rem/1.5 system-ui, sans-serif; }
+    nav ul { list-style: none; padding: 0; margin: .5rem 0 0; }
+    nav a { display: inline-block; min-block-size: 2.75rem; padding-block: .58rem; }
+    article { max-width: 43rem; }
+    article > p { font-size: 1.125rem; margin-top: 0; }
+    section { border-block-start: 1px solid var(--rule); margin-block-start: 1.8rem; padding-block-start: 1.6rem; scroll-margin-top: 1.25rem; }
+    section h2 { font-size: clamp(1.8rem, 4vw, 2.35rem); letter-spacing: -.03em; line-height: 1.12; }
+    section p { margin: .75rem 0 0; }
+    section:target h2 { color: var(--link); }
+    footer { border-block-start: 1px solid var(--rule); color: var(--muted); font-size: .875rem; }
+    footer .wrap { padding-block: 1.25rem; }
+    footer a { display: inline-block; padding-block: .55rem; }
+
+    @media (max-width: 46rem) {
+      .layout { grid-template-columns: 1fr; row-gap: 1.7rem; }
+      nav { position: static; padding-block-end: 1rem; border-block-end: 1px solid var(--rule); }
+      nav ul { display: flex; flex-wrap: wrap; gap: 0 1.25rem; }
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+      html { scroll-behavior: smooth; }
+      .masthead .wrap { animation: appear 300ms ease-out both; }
+      @keyframes appear {
+        from { opacity: 0; translate: 0 .35rem; }
+        to { opacity: 1; translate: 0; }
+      }
+    }
+  </style>
+</head>
+<body id="top">
+  <a class="skip" href="#policy">Skip to policy</a>
+
+  <header class="masthead">
+    <div class="wrap">
+      <div class="brand">
+        <img src="boarding-pass-scanner.webp" width="52" height="52" alt="">
+        <span>Boarding Pass Scanner</span>
+      </div>
+      <h1>Privacy Policy</h1>
+      <p class="date">Updated <time datetime="2026-12-13">December 13, 2026</time></p>
+    </div>
+  </header>
+
+  <main class="wrap layout">
+    <nav aria-labelledby="contents">
+      <h2 id="contents">On this page</h2>
+      <ul>
+        <li><a href="#scanning">Scanning a pass</a></li>
+        <li><a href="#flight-log">Flight log</a></li>
+        <li><a href="#logos">Airline logos</a></li>
+        <li><a href="#diagnostics">Diagnostics and analytics</a></li>
+        <li><a href="#deletion">Retention and deletion</a></li>
+      </ul>
+    </nav>
+
+    <article id="policy" aria-label="Privacy Policy" tabindex="-1">
+      <p>Boarding Pass Scanner reads your boarding pass on your device. The app keeps a local flight log and does not upload your image or the raw barcode.</p>
+      <p>Amandeep Grewal operates Boarding Pass Scanner. The app has no accounts or advertising. For privacy questions or requests, email <a href="mailto:me@amandeep.ca">me@amandeep.ca</a>.</p>
+
+      <section id="scanning" aria-labelledby="scanning-heading">
+        <h2 id="scanning-heading">Scanning a pass</h2>
+        <p>With your permission, the app uses the camera to look for a barcode. You can also select an image from your gallery or share one with the app without granting camera access. You can revoke camera access in Android settings.</p>
+        <p>ZXing-C++ and Google ML Kit decode barcodes on your device. The app displays details encoded in the pass, which may include your name, booking reference, frequent flyer number and security indicators such as TSA PreCheck or SSSS. A cropped image may remain in temporary app storage.</p>
+      </section>
+
+      <section id="flight-log" aria-labelledby="flight-log-heading">
+        <h2 id="flight-log-heading">Flight log</h2>
+        <p>When you scan or import a supported boarding pass, the app automatically saves the route, airline codes, flight number, flight date, scan date and seat when available. The log excludes your name, booking reference, frequent flyer number and security indicators.</p>
+        <p>The flight log stays in private app storage on this device. Android backup excludes the log.</p>
+      </section>
+
+      <section id="logos" aria-labelledby="logos-heading">
+        <h2 id="logos-heading">Airline logos</h2>
+        <p>If the app does not include an airline’s logo, it may request one from pics.avs.io over HTTPS. The service receives the airline code, requested image size and the IP address used for the connection. The service manages its own request logs.</p>
+      </section>
+
+      <section id="diagnostics" aria-labelledby="diagnostics-heading">
+        <h2 id="diagnostics-heading">Diagnostics and analytics</h2>
+        <p>Google ML Kit sends technical information to Google over HTTPS for diagnostics and usage analytics. This includes device and installation identifiers, app and device details, scanner events, image dimensions, processing times and errors.</p>
+        <p>See <a href="https://developers.google.com/ml-kit/android-data-disclosure">Google’s ML Kit data disclosures</a> and <a href="https://policies.google.com/privacy">Google’s privacy policy</a> for details on how Google handles this information.</p>
+      </section>
+
+      <section id="deletion" aria-labelledby="deletion-heading">
+        <h2 id="deletion-heading">Retention and deletion</h2>
+        <p>Flights stay on your device until you remove them. To delete one, open it in Flight log and choose Remove flight. To delete all saved flights and temporary files, clear the app’s storage in Android settings or uninstall the app. Your original photos stay in your gallery.</p>
+        <p>To ask about information I hold or request deletion, email <a href="mailto:me@amandeep.ca">me@amandeep.ca</a>.</p>
+      </section>
+    </article>
+  </main>
+
+  <footer>
+    <div class="wrap"><a href="#top">Back to top ↑</a></div>
+  </footer>
+</body>
+</html>
