@@ -30,7 +30,7 @@
     <string name="boarding_pass_explain_precheck">This barcode carries the TSA PreCheck indicator for this flight. TSA PreCheck offers expedited screening at participating checkpoints.</string>
     <string name="boarding_pass_explain_ssss">Secondary Security Screening Selection. This barcode indicates that additional airport security screening is required.</string>
     <string name="barcode_fail_open_body">This image could not be opened. Try sharing another image of the boarding pass.</string>
-    <string name="reading_boarding_pass">Reading boarding pass</string>
+    <string name="scanning_image">Scanning image…</string>
     <string name="flight_log">Flight log</string>
     <string name="flight_log_back">Back to scanner</string>
     <string name="flight_log_empty">No saved flights</string>

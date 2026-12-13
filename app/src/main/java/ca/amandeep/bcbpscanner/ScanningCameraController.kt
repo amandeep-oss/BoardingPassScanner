@@ -15,8 +15,10 @@ import com.google.mlkit.md.camera.CameraSource
 import com.google.mlkit.md.camera.CameraSourcePreview
 import com.google.mlkit.md.camera.GraphicOverlay
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import splitties.experimental.ExperimentalSplittiesApi
 import splitties.permissions.hasPermission
 import java.io.IOException
@@ -48,12 +50,18 @@ class ScanningCameraController(
             viewModel.stateFlow.collectLatest { state ->
                 d { "Current workflow state: ${state.javaClass}" }
                 when (state) {
-                    ScanningViewModel.State.Importing,
+                    ScanningViewModel.State.Importing -> {
+                        // Detach views on Main, but let the picker open while the camera closes.
+                        // collectLatest waits for shutdown before a quick cancel can restart it.
+                        val source = preview?.detachCamera() ?: return@collectLatest
+                        withContext(NonCancellable + Dispatchers.IO) { source.stop() }
+                    }
+
                     ScanningViewModel.State.Stopped,
                     ScanningViewModel.State.FlightLog,
                     is ScanningViewModel.State.DetectedAndStopped,
                     ->
-                        preview?.stop()
+                        preview?.detachCamera()?.stop()
 
                     ScanningViewModel.State.Detecting ->
                         if (cameraSource == null || !hasPermission(Manifest.permission.CAMERA)) {

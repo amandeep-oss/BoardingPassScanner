@@ -163,6 +163,7 @@ class CameraSource(private val graphicOverlay: GraphicOverlay) {
         }
     }
 
+    @Synchronized
     fun updateFlashMode(flashMode: String) {
         val parameters = camera?.parameters
         parameters?.flashMode = flashMode
@@ -345,6 +346,8 @@ class CameraSource(private val graphicOverlay: GraphicOverlay) {
          */
         internal fun setNextFrame(data: ByteArray, camera: Camera) {
             synchronized(lock) {
+                // A queued preview callback can arrive while the camera is closing.
+                if (!active) return
                 pendingFrameData?.let {
                     camera.addCallbackBuffer(it.array())
                     pendingFrameData = null

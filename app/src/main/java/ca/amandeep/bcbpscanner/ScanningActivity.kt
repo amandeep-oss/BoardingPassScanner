@@ -12,17 +12,25 @@ import androidx.activity.compose.setContent
 import androidx.activity.viewModels
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidViewBinding
 import androidx.core.content.IntentCompat
@@ -108,22 +116,6 @@ class ScanningActivity : ComponentActivity() {
                         onRemove = viewModel::removeFlight,
                         onChangeDate = viewModel::changeFlightDate,
                     )
-                } else if (state == State.Importing) {
-                    Surface(
-                        modifier = Modifier.fillMaxSize(),
-                        color = colorResource(R.color.boarding_pass_sheet),
-                        contentColor = colorResource(R.color.boarding_pass_ink),
-                    ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Column(
-                                horizontalAlignment = Alignment.CenterHorizontally,
-                                verticalArrangement = Arrangement.spacedBy(14.dp),
-                            ) {
-                                CircularProgressIndicator(color = colorResource(R.color.boarding_pass_ink))
-                                Text(stringResource(R.string.reading_boarding_pass))
-                            }
-                        }
-                    }
                 } else if (cameraPermissionState.status.isGranted) {
                     Box(Modifier.fillMaxSize()) {
                         // The camera preview is an Android view
@@ -156,6 +148,18 @@ class ScanningActivity : ComponentActivity() {
                     )
                 }
 
+                if (state == State.Importing) {
+                    BackHandler(onBack = importBarcodeLauncher::cancel)
+                    // Block scanner shortcuts until the pending import completes.
+                    Surface(modifier = Modifier.fillMaxSize(), color = androidx.compose.ui.graphics.Color.Transparent) {
+                        if (importBarcodeLauncher.showProgress) {
+                            Box(contentAlignment = Alignment.Center) {
+                                ScanningImageIndicator()
+                            }
+                        }
+                    }
+                }
+
                 val detectedPass = state as? State.Detected
                 if (detectedPass != null) {
                     BoardingPassDialog(onDismiss = viewModel::dismissPass) {
@@ -163,6 +167,30 @@ class ScanningActivity : ComponentActivity() {
                     }
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun ScanningImageIndicator() {
+    Surface(
+        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+        shape = CircleShape,
+        color = colorResource(R.color.boarding_pass_sheet),
+        contentColor = colorResource(R.color.boarding_pass_ink),
+        shadowElevation = 4.dp,
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 18.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            CircularProgressIndicator(
+                modifier = Modifier.size(18.dp),
+                strokeWidth = 2.dp,
+                color = colorResource(R.color.boarding_pass_ink),
+            )
+            Text(stringResource(R.string.scanning_image), style = MaterialTheme.typography.labelLarge)
         }
     }
 }

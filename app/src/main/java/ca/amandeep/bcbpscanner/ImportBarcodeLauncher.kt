@@ -5,6 +5,9 @@ import androidx.activity.ComponentActivity
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.StringRes
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.lifecycleScope
@@ -16,6 +19,7 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.ncredinburgh.iata.model.IataCode
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.IOException
@@ -28,6 +32,8 @@ class ImportBarcodeLauncher(
 ) {
     private val scanner = BoardingPassDecoder(tryDownscale = true)
     private var decoding: Job? = null
+    var showProgress by mutableStateOf(false)
+        private set
 
     init {
         activity.lifecycle.addObserver(object : DefaultLifecycleObserver {
@@ -64,6 +70,12 @@ class ImportBarcodeLauncher(
 
     fun importImage(uri: Uri) = processImage(uri, allowCrop = true)
 
+    fun cancel() {
+        decoding?.cancel()
+        showProgress = false
+        onCancel()
+    }
+
     fun showInvalidImage() = showError(R.string.barcode_fail_open_body)
 
     private fun processImage(uri: Uri, allowCrop: Boolean) {
@@ -72,6 +84,11 @@ class ImportBarcodeLauncher(
         previous?.cancel()
         decoding = activity.lifecycleScope.launch {
             previous?.join()
+            // Only time the actual decode, never the picker, cropper or error dialog.
+            val progress = launch {
+                delay(300)
+                showProgress = true
+            }
             val code = try {
                 withContext(Dispatchers.IO) { scanner.scanFile(activity, uri) }
             } catch (_: IOException) {
@@ -83,6 +100,9 @@ class ImportBarcodeLauncher(
             } catch (_: IllegalArgumentException) {
                 showInvalidImage()
                 return@launch
+            } finally {
+                progress.cancel()
+                showProgress = false
             }
 
             if (code != null) {

@@ -52,13 +52,12 @@ class CameraSourcePreview(context: Context, attrs: AttributeSet) : FrameLayout(c
         startIfReady()
     }
 
-    fun stop() {
+    internal fun detachCamera(): CameraSource? {
         graphicOverlay?.graphic = null
-        cameraSource?.let {
-            it.stop()
-            cameraSource = null
-            startRequested = false
-        }
+        startRequested = false
+        val source = cameraSource
+        cameraSource = null
+        return source
     }
 
     @Throws(IOException::class)
