@@ -48,5 +48,9 @@
     <string name="flight_log_duplicate">That flight is already saved for this date.</string>
     <string name="flight_log_error">Could not update your flight log. Try again.</string>
     <string name="privacy_policy">Privacy policy</string>
-    <string name="privacy_details">Amandeep Grewal • Version 2.0\n\nThe app uses the camera when you allow it, or reads an image you select or share. ZXing-C++ and Google ML Kit decode barcodes on your device. The app does not upload the image or raw barcode. A cropped image may remain in temporary app storage until cleared.\n\nWhen you scan or import a supported pass, the flight log automatically saves the route, airline codes, flight number, dates and seat when available. It excludes the passenger name, booking reference, frequent flyer number and security indicators. The log stays in private storage on this device, outside Android backup. Open a flight to delete it, or clear app storage to remove all entries. This does not remove your original photos.\n\nFor a missing airline logo, the app may request an image from pics.avs.io using the airline code. The service also receives your IP address. Google ML Kit sends technical information over HTTPS to Google for diagnostics and analytics, including device and installation identifiers, app and device details, scanner events, image dimensions, timing and errors.\n\nThe app has no accounts or advertising. For privacy questions, contact me@amandeep.ca.</string>
+    <string name="about">About</string>
+    <string name="about_app_name" translatable="false">Boarding Pass Scanner</string>
+    <string name="about_back">Back to flight log</string>
+    <string name="privacy_policy_url" translatable="false">https://public-content-hosting.amandeep.ca/apps/boarding-pass-scanner/privacy</string>
+    <string name="privacy_policy_open_error">Couldn’t open the privacy policy. Make sure a web browser is installed.</string>
 </resources>
