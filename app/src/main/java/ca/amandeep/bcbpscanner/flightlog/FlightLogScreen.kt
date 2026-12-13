@@ -30,10 +30,13 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.outlined.PrivacyTip
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
@@ -218,6 +221,25 @@ private fun SharedTransitionScope.FlightList(
     val ink = colorResource(R.color.boarding_pass_ink)
     val secondary = colorResource(R.color.boarding_pass_secondary)
     val accent = colorResource(R.color.flight_log_rail)
+    var showPrivacy by rememberSaveable { mutableStateOf(false) }
+    if (showPrivacy) {
+        AlertDialog(
+            onDismissRequest = { showPrivacy = false },
+            containerColor = sheet,
+            titleContentColor = ink,
+            textContentColor = ink,
+            title = { Text(stringResource(R.string.privacy_policy)) },
+            text = {
+                Text(
+                    text = stringResource(R.string.privacy_details),
+                    modifier = Modifier.verticalScroll(rememberScrollState()),
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = { showPrivacy = false }) { Text(stringResource(android.R.string.ok)) }
+            },
+        )
+    }
     val grouped = flights.sortedByDescending { it.date }.groupBy { YearMonth.from(it.date) }
 
     Scaffold(
@@ -230,6 +252,11 @@ private fun SharedTransitionScope.FlightList(
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.flight_log_back))
+                    }
+                },
+                actions = {
+                    IconButton(onClick = { showPrivacy = true }) {
+                        Icon(Icons.Outlined.PrivacyTip, stringResource(R.string.privacy_policy), tint = secondary)
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
