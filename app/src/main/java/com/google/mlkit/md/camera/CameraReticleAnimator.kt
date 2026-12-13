@@ -18,10 +18,13 @@ package com.google.mlkit.md.camera
 
 import android.animation.AnimatorSet
 import android.animation.ValueAnimator
+import android.provider.Settings
+import android.view.View
+import androidx.core.animation.doOnEnd
 import androidx.interpolator.view.animation.FastOutSlowInInterpolator
 
 /** Custom animator for the object or barcode reticle in live camera.  */
-class CameraReticleAnimator(graphicOverlay: GraphicOverlay) {
+internal class CameraReticleAnimator(private val ripple: View) {
     /** Returns the scale value of ripple alpha ranges in [0, 1].  */
     var rippleAlphaScale = 0f
         private set
@@ -35,19 +38,20 @@ class CameraReticleAnimator(graphicOverlay: GraphicOverlay) {
         private set
 
     private val animatorSet: AnimatorSet
+    private val restart = Runnable { start() }
 
     init {
         val rippleFadeInAnimator = ValueAnimator.ofFloat(0f, 1f).setDuration(DURATION_RIPPLE_FADE_IN_MS)
         rippleFadeInAnimator.addUpdateListener { animation ->
             rippleAlphaScale = animation.animatedValue as Float
-            graphicOverlay.postInvalidate()
+            ripple.invalidate()
         }
 
         val rippleFadeOutAnimator = ValueAnimator.ofFloat(1f, 0f).setDuration(DURATION_RIPPLE_FADE_OUT_MS)
         rippleFadeOutAnimator.startDelay = START_DELAY_RIPPLE_FADE_OUT_MS
         rippleFadeOutAnimator.addUpdateListener { animation ->
             rippleAlphaScale = animation.animatedValue as Float
-            graphicOverlay.postInvalidate()
+            ripple.invalidate()
         }
 
         val rippleExpandAnimator = ValueAnimator.ofFloat(0f, 1f).setDuration(DURATION_RIPPLE_EXPAND_MS)
@@ -55,7 +59,7 @@ class CameraReticleAnimator(graphicOverlay: GraphicOverlay) {
         rippleExpandAnimator.interpolator = FastOutSlowInInterpolator()
         rippleExpandAnimator.addUpdateListener { animation ->
             rippleSizeScale = animation.animatedValue as Float
-            graphicOverlay.postInvalidate()
+            ripple.invalidate()
         }
 
         val rippleStrokeWidthShrinkAnimator =
@@ -64,41 +68,49 @@ class CameraReticleAnimator(graphicOverlay: GraphicOverlay) {
         rippleStrokeWidthShrinkAnimator.interpolator = FastOutSlowInInterpolator()
         rippleStrokeWidthShrinkAnimator.addUpdateListener { animation ->
             rippleStrokeWidthScale = animation.animatedValue as Float
-            graphicOverlay.postInvalidate()
+            ripple.invalidate()
         }
 
-        val fakeAnimatorForRestartDelay = ValueAnimator.ofInt(0, 0).setDuration(DURATION_RESTART_DORMANCY_MS)
-        fakeAnimatorForRestartDelay.startDelay = START_DELAY_RESTART_DORMANCY_MS
         animatorSet = AnimatorSet()
         animatorSet.playTogether(
             rippleFadeInAnimator,
             rippleFadeOutAnimator,
             rippleExpandAnimator,
             rippleStrokeWidthShrinkAnimator,
-            fakeAnimatorForRestartDelay,
         )
+        // Sleep between pulses instead of running an empty animator or waiting for a decode.
+        animatorSet.doOnEnd {
+            if (ValueAnimator.areAnimatorsEnabled()) {
+                val scale = Settings.Global.getFloat(ripple.context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f)
+                ripple.postDelayed(restart, (PAUSE_MS * scale).toLong())
+            }
+        }
     }
 
     fun start() {
-        if (!animatorSet.isRunning) animatorSet.start()
+        if (!animatorSet.isStarted && ValueAnimator.areAnimatorsEnabled()) {
+            rippleSizeScale = 0f
+            rippleStrokeWidthScale = 1f
+            animatorSet.start()
+        }
     }
 
     fun cancel() {
         animatorSet.cancel()
+        ripple.removeCallbacks(restart)
         rippleAlphaScale = 0f
         rippleSizeScale = 0f
         rippleStrokeWidthScale = 1f
     }
 
     companion object {
+        private const val PAUSE_MS = 1333L
         private const val DURATION_RIPPLE_FADE_IN_MS: Long = 333
         private const val DURATION_RIPPLE_FADE_OUT_MS: Long = 500
         private const val DURATION_RIPPLE_EXPAND_MS: Long = 833
         private const val DURATION_RIPPLE_STROKE_WIDTH_SHRINK_MS: Long = 833
-        private const val DURATION_RESTART_DORMANCY_MS: Long = 1333
         private const val START_DELAY_RIPPLE_FADE_OUT_MS: Long = 667
         private const val START_DELAY_RIPPLE_EXPAND_MS: Long = 333
         private const val START_DELAY_RIPPLE_STROKE_WIDTH_SHRINK_MS: Long = 333
-        private const val START_DELAY_RESTART_DORMANCY_MS: Long = 1167
     }
 }

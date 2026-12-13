@@ -65,8 +65,6 @@ class ScanningViewModel(application: Application) : AndroidViewModel(application
 
         class DetectedAndStopped(code: IataCode) : Detected(code), State
 
-        data object Searching : State
-
         val isStopped: Boolean
             get() = this is Stopped || this is DetectedAndStopped || this is Importing || this is FlightLog
 

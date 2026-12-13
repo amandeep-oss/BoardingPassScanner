@@ -40,7 +40,6 @@ class ScanningCameraController(
 
     private var cameraSource: CameraSource? = null
     private var preview: CameraSourcePreview? = null
-    private var graphicOverlay: GraphicOverlay? = null
 
     init {
         lifecycleOwner.lifecycle.addObserver(this)
@@ -49,8 +48,8 @@ class ScanningCameraController(
             viewModel.stateFlow.collectLatest { state ->
                 d { "Current workflow state: ${state.javaClass}" }
                 when (state) {
-                    ScanningViewModel.State.Stopped,
                     ScanningViewModel.State.Importing,
+                    ScanningViewModel.State.Stopped,
                     ScanningViewModel.State.FlightLog,
                     is ScanningViewModel.State.DetectedAndStopped,
                     ->
@@ -63,10 +62,7 @@ class ScanningCameraController(
                             startCameraPreview()
                         }
 
-                    ScanningViewModel.State.Searching,
-                    is ScanningViewModel.State.Detected,
-                    ->
-                        Unit
+                    is ScanningViewModel.State.Detected -> Unit
                 }
             }
         }
@@ -97,11 +93,8 @@ class ScanningCameraController(
     ) {
         releasePreview()
         preview = cameraPreview
-        graphicOverlay = cameraPreviewGraphicOverlay.apply {
-            val graphicOverlay = this
-            cameraSource = CameraSource(this).apply {
-                setFrameProcessor(BarcodeProcessor(graphicOverlay, viewModel))
-            }
+        cameraSource = CameraSource(cameraPreviewGraphicOverlay).apply {
+            setFrameProcessor(BarcodeProcessor(viewModel))
         }
         if (!viewModel.state.isStopped) {
             startCameraPreview()

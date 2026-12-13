@@ -147,15 +147,16 @@ class CameraSource(private val graphicOverlay: GraphicOverlay) {
 
     /** Stops the camera and releases the resources of the camera and underlying detector.  */
     fun release() {
-        graphicOverlay.clear()
+        graphicOverlay.graphic = null
+        // The processing thread takes processorLock. Never join it while holding that lock.
+        stop()
         synchronized(processorLock) {
-            stop()
             frameProcessor?.stop()
         }
     }
 
     fun setFrameProcessor(processor: FrameProcessor) {
-        graphicOverlay.clear()
+        graphicOverlay.graphic = null
         synchronized(processorLock) {
             frameProcessor?.stop()
             frameProcessor = processor
@@ -332,6 +333,7 @@ class CameraSource(private val graphicOverlay: GraphicOverlay) {
         /** Marks the runnable as active/not active. Signals any blocked threads to continue.  */
         internal fun setActive(active: Boolean) {
             synchronized(lock) {
+                if (!active) pendingFrameData = null
                 this.active = active
                 lock.notifyAll()
             }
@@ -428,76 +430,21 @@ class CameraSource(private val graphicOverlay: GraphicOverlay) {
         private const val TAG = "CameraSource"
 
         private const val IMAGE_FORMAT = ImageFormat.NV21
-        private const val MIN_CAMERA_PREVIEW_WIDTH = 400
-        private const val MAX_CAMERA_PREVIEW_WIDTH = 1300
-        private const val DEFAULT_REQUESTED_CAMERA_PREVIEW_WIDTH = 640
-        private const val DEFAULT_REQUESTED_CAMERA_PREVIEW_HEIGHT = 360
         private const val REQUESTED_CAMERA_FPS = 30.0f
 
-        /**
-         * Selects the most suitable preview and picture size, given the display aspect ratio in landscape
-         * mode.
-         *
-         *
-         * It's firstly trying to pick the one that has closest aspect ratio to display view with its
-         * width be in the specified range [[.MIN_CAMERA_PREVIEW_WIDTH], [ ][.MAX_CAMERA_PREVIEW_WIDTH]]. If there're multiple candidates, choose the one having longest
-         * width.
-         *
-         *
-         * If the above looking up failed, chooses the one that has the minimum sum of the differences
-         * between the desired values and the actual values for width and height.
-         *
-         *
-         * Even though we only need to find the preview size, it's necessary to find both the preview
-         * size and the picture size of the camera together, because these need to have the same aspect
-         * ratio. On some hardware, if you would only set the preview size, you will get a distorted
-         * image.
-         *
-         * @param camera the camera to select a preview size from
-         * @return the selected preview and picture size pair
-         */
+        // Retain detail for small symbols, but avoid processing 4K frames at preview rate.
         private fun selectSizePair(camera: Camera, displayAspectRatioInLandscape: Float): CameraSizePair? {
-            val validPreviewSizes = Utils.generateValidPreviewSizeList(camera)
+            val pairs = Utils.generateValidPreviewSizeList(camera)
+            val candidates = pairs.filter { it.preview.width in 1280..1920 && it.preview.height <= 1080 }
+                .ifEmpty { pairs.filter { it.preview.width <= 1920 && it.preview.height <= 1080 } }
+            if (candidates.isEmpty()) return pairs.minByOrNull { it.preview.width * it.preview.height }
 
-            var selectedPair: CameraSizePair? = null
-            // Picks the preview size that has closest aspect ratio to display view.
-            var minAspectRatioDiff = Float.MAX_VALUE
+            fun aspectError(pair: CameraSizePair) =
+                abs(displayAspectRatioInLandscape - pair.preview.width.toFloat() / pair.preview.height)
 
-            for (sizePair in validPreviewSizes) {
-                val previewSize = sizePair.preview
-                if (previewSize.width < MIN_CAMERA_PREVIEW_WIDTH) {
-                    continue
-                }
-
-                val previewAspectRatio = previewSize.width.toFloat() / previewSize.height.toFloat()
-                val aspectRatioDiff = abs(displayAspectRatioInLandscape - previewAspectRatio)
-                if (abs(aspectRatioDiff - minAspectRatioDiff) < Utils.ASPECT_RATIO_TOLERANCE) {
-                    if (selectedPair == null || selectedPair.preview.width < sizePair.preview.width) {
-                        selectedPair = sizePair
-                    }
-                } else if (aspectRatioDiff < minAspectRatioDiff) {
-                    minAspectRatioDiff = aspectRatioDiff
-                    selectedPair = sizePair
-                }
-            }
-
-            if (selectedPair == null) {
-                // Picks the one that has the minimum sum of the differences between the desired values and
-                // the actual values for width and height.
-                var minDiff = Integer.MAX_VALUE
-                for (sizePair in validPreviewSizes) {
-                    val size = sizePair.preview
-                    val diff =
-                        abs(size.width - DEFAULT_REQUESTED_CAMERA_PREVIEW_WIDTH) +
-                            abs(size.height - DEFAULT_REQUESTED_CAMERA_PREVIEW_HEIGHT)
-                    if (diff < minDiff) {
-                        selectedPair = sizePair
-                        minDiff = diff
-                    }
-                }
-            }
-
-            return selectedPair
+            val best = candidates.minOf(::aspectError)
+            return candidates.filter { aspectError(it) <= best + Utils.ASPECT_RATIO_TOLERANCE }
+                .maxByOrNull { it.preview.width * it.preview.height }
         }
 
         /**

@@ -53,6 +53,7 @@ class CameraSourcePreview(context: Context, attrs: AttributeSet) : FrameLayout(c
     }
 
     fun stop() {
+        graphicOverlay?.graphic = null
         cameraSource?.let {
             it.stop()
             cameraSource = null
@@ -65,12 +66,7 @@ class CameraSourcePreview(context: Context, attrs: AttributeSet) : FrameLayout(c
         if (startRequested && surfaceAvailable) {
             cameraSource?.start(surfaceView.holder)
             requestLayout()
-            graphicOverlay?.let { overlay ->
-                cameraSource?.let {
-                    overlay.setCameraInfo(it)
-                }
-                overlay.clear()
-            }
+            graphicOverlay?.graphic = null
             startRequested = false
         }
     }

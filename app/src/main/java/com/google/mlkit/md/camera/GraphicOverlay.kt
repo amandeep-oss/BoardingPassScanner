@@ -20,85 +20,41 @@ import android.content.Context
 import android.graphics.Canvas
 import android.util.AttributeSet
 import android.view.View
-import com.google.mlkit.md.Utils
-import com.google.mlkit.md.camera.GraphicOverlay.Graphic
+import android.widget.FrameLayout
+import androidx.annotation.MainThread
 
-/**
- * A view which renders a series of custom graphics to be overlaid on top of an associated preview
- * (i.e., the camera preview). The creator can add graphics objects, update the objects, and remove
- * them, triggering the appropriate drawing and invalidation within the view.
- *
- *
- * Supports scaling and mirroring of the graphics relative the camera's preview properties. The
- * idea is that detection items are expressed in terms of a preview size, but need to be scaled up
- * to the full view size, and also mirrored in the case of the front-facing camera.
- *
- *
- * Associated [Graphic] items should use [.translateX] and [ ][.translateY] to convert to view coordinate from the preview's coordinate.
- */
-class GraphicOverlay(context: Context, attrs: AttributeSet) : View(context, attrs) {
-    private val lock = Any()
+/** Keep the static guide and animated child in separate display lists. */
+class GraphicOverlay(context: Context, attrs: AttributeSet) : FrameLayout(context, attrs) {
+    init {
+        setWillNotDraw(false)
+    }
 
-    private var previewWidth: Int = 0
-    private var widthScaleFactor = 1.0f
-    private var previewHeight: Int = 0
-    private var heightScaleFactor = 1.0f
-    private val graphics = ArrayList<Graphic>()
-
-    /**
-     * Base class for a custom graphics object to be rendered within the graphic overlay. Subclass
-     * this and implement the [Graphic.draw] method to define the graphics element. Add
-     * instances to the overlay using [GraphicOverlay.add].
-     */
     abstract class Graphic protected constructor(overlay: GraphicOverlay) {
         protected val context: Context = overlay.context
 
-        /** Draws the graphic on the supplied canvas.  */
+        open val animationView: View? = null
+
         abstract fun draw(canvas: Canvas)
     }
 
-    /** Removes all graphics from the overlay.  */
-    fun clear() {
-        synchronized(lock) {
-            graphics.clear()
+    @set:MainThread
+    var graphic: Graphic? = null
+        set(value) {
+            if (field === value) return
+            field?.animationView?.let { removeView(it) }
+            field = value
+            value?.animationView?.let { addView(it) }
+            invalidate()
         }
-        postInvalidate()
+
+    override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
+        super.onSizeChanged(w, h, oldw, oldh)
+        // Reticle geometry depends on the measured preview bounds.
+        graphic = null
     }
 
-    /** Adds a graphic to the overlay.  */
-    operator fun plusAssign(graphic: Graphic) {
-        synchronized(lock) {
-            graphics += graphic
-        }
-    }
-
-    /**
-     * Sets the camera attributes for size and facing direction, which informs how to transform image
-     * coordinates later.
-     */
-    fun setCameraInfo(cameraSource: CameraSource) {
-        val previewSize = cameraSource.previewSize ?: return
-        if (Utils.isPortraitMode(context)) {
-            // Swap width and height when in portrait, since camera's natural orientation is landscape.
-            previewWidth = previewSize.height
-            previewHeight = previewSize.width
-        } else {
-            previewWidth = previewSize.width
-            previewHeight = previewSize.height
-        }
-    }
-
-    /** Draws the overlay with its associated graphic objects.  */
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
-
-        if (previewWidth > 0 && previewHeight > 0) {
-            widthScaleFactor = width.toFloat() / previewWidth
-            heightScaleFactor = height.toFloat() / previewHeight
-        }
-
-        synchronized(lock) {
-            graphics.forEach { it.draw(canvas) }
-        }
+        graphic?.draw(canvas)
     }
 }
