@@ -18,6 +18,7 @@ android {
         applicationId "ca.amandeep.bcbpscanner"
         minSdk 29
         targetSdk 37
+        testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         versionCode 1
         versionName "1.0"
 
@@ -61,6 +62,9 @@ composeCompiler {
 }
 
 dependencies {
+    androidTestImplementation "androidx.test:runner:1.7.0"
+    androidTestImplementation "com.google.zxing:core:3.5.4"
+
     ktlint 'io.nlopez.compose.rules:ktlint:_'
 
     implementation AndroidX.activity.compose
@@ -92,6 +96,7 @@ dependencies {
 
     implementation Google.android.material
     implementation Google.android.playServices.mlKit.vision.barcodeScanning
+    implementation "io.github.zxing-cpp:android:3.1.1"
 
     implementation Splitties.alertdialogMaterial
     implementation Splitties.pack.androidBase

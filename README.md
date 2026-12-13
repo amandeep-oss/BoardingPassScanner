@@ -18,12 +18,17 @@ Some features of the app:
 
 Install JDK 25 and Android SDK Platform 37.2, then run `./gradlew assembleDebug --quiet --console=plain` from the repository root.
 
+Run `./gradlew :app:connectedDebugAndroidTest` on a test emulator to exercise both barcode paths.
+The tests generate fictional boarding passes as NV21 frames and image files. Filter Logcat by
+`ScanMatrix` for the source, format, case, detection result and elapsed milliseconds.
+File timings include image decoding. Camera timings start with a prepared frame and exclude focus and UI animation.
+
 Built with:
 * 100% Kotlin except included library code.
 * UI in ~99% [Jetpack Compose](https://developer.android.com/jetpack/compose)
 * [Kotlin Flow](https://kotlinlang.org/docs/flow.html)
 * [Android ViewModels](https://developer.android.com/topic/libraries/architecture/viewmodel)
-* Barcode scanning with [ML Kit](https://developers.google.com/ml-kit/vision/barcode-scanning)
+* On-device barcode scanning with [ZXing-C++](https://github.com/zxing-cpp/zxing-cpp) and [ML Kit](https://developers.google.com/ml-kit/vision/barcode-scanning)
 * Framing screenshots with [framer](https://github.com/amandeepg/framer)
 
 ## Screenshots

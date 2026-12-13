@@ -13,15 +13,12 @@ import com.canhub.cropper.CropImageContractOptions
 import com.canhub.cropper.CropImageOptions
 import com.canhub.cropper.CropImageView
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
-import com.google.mlkit.vision.common.InputImage
 import com.ncredinburgh.iata.model.IataCode
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
 import java.io.IOException
-import kotlin.coroutines.resume
 
 class ImportBarcodeLauncher(
     private val activity: ComponentActivity,
@@ -29,7 +26,7 @@ class ImportBarcodeLauncher(
     private val onBarcodeSelected: (IataCode) -> Unit,
     private val onCancel: () -> Unit,
 ) {
-    private val scanner = BarcodeProcessor.createScanner()
+    private val scanner = BoardingPassDecoder(tryDownscale = true)
     private var decoding: Job? = null
 
     init {
@@ -56,6 +53,7 @@ class ImportBarcodeLauncher(
         }
 
     fun launch() {
+        // Pause camera detection while the picker owns the foreground.
         onBegin()
         if (ActivityResultContracts.PickVisualMedia.isPhotoPickerAvailable(activity)) {
             pickMediaLauncher.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
@@ -64,18 +62,18 @@ class ImportBarcodeLauncher(
         }
     }
 
-    fun importImage(uri: Uri) {
-        onBegin()
-        processImage(uri, allowCrop = true)
-    }
+    fun importImage(uri: Uri) = processImage(uri, allowCrop = true)
 
     fun showInvalidImage() = showError(R.string.barcode_fail_open_body)
 
     private fun processImage(uri: Uri, allowCrop: Boolean) {
-        decoding?.cancel()
+        onBegin()
+        val previous = decoding
+        previous?.cancel()
         decoding = activity.lifecycleScope.launch {
-            val image = try {
-                withContext(Dispatchers.IO) { InputImage.fromFilePath(activity, uri) }
+            previous?.join()
+            val code = try {
+                withContext(Dispatchers.IO) { scanner.scanFile(activity, uri) }
             } catch (_: IOException) {
                 showInvalidImage()
                 return@launch
@@ -85,17 +83,6 @@ class ImportBarcodeLauncher(
             } catch (_: IllegalArgumentException) {
                 showInvalidImage()
                 return@launch
-            }
-
-            val code = suspendCancellableCoroutine { continuation ->
-                scanner.process(image).addOnCompleteListener { task ->
-                    val parsed = if (task.isSuccessful) {
-                        task.result.orEmpty().firstNotNullOfOrNull(BarcodeProcessor::parseBarcode)
-                    } else {
-                        null
-                    }
-                    continuation.resume(parsed)
-                }
             }
 
             if (code != null) {
