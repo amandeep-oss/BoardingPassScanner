@@ -1,0 +1,332 @@
+{
+  "version": 1,
+  "posters": {
+    "paris": {
+      "file": "paris.7edfd9d54fff02b9d4fa8cd18d7dbb2f589280e87431881d00df88aa0cc5e366.webp",
+      "airports": [
+        "CDG",
+        "ORY",
+        "BVA",
+        "LBG"
+      ]
+    },
+    "tokyo": {
+      "file": "tokyo.f3ee319db7a9beb343a5d7d6dd1fb07eb1f0e948896bc60ed1f3eaf774c7efa5.webp",
+      "airports": [
+        "HND",
+        "NRT"
+      ]
+    },
+    "new-york": {
+      "file": "new-york.9c3d14f06768842a01e74fcdb9133cc95c18b41f3f3dd818282149b949d8873c.webp",
+      "airports": [
+        "JFK",
+        "LGA",
+        "EWR"
+      ]
+    },
+    "london": {
+      "file": "london.acfd7f0c4687f22e42345b2f42bddd247ea48e72cdb195a3331bd5534b43279d.webp",
+      "airports": [
+        "LHR",
+        "LGW",
+        "LCY",
+        "LTN",
+        "STN",
+        "SEN"
+      ]
+    },
+    "dubai": {
+      "file": "dubai.7dcbe8e95a7c38dcb7f1bffada233ee04e02cb85c24325740a5acc56377bb58f.webp",
+      "airports": [
+        "DXB",
+        "DWC"
+      ]
+    },
+    "los-angeles": {
+      "file": "los-angeles.d241496af9a271fb5d396a5f0fb77ef29bfa32fd9d078917b72a7e54f3757cd3.webp",
+      "airports": [
+        "LAX"
+      ]
+    },
+    "singapore": {
+      "file": "singapore.468029911df633bf9ac4999456102d319d768293b30a6ccfa76c56671c35242f.webp",
+      "airports": [
+        "SIN"
+      ]
+    },
+    "san-francisco": {
+      "file": "san-francisco.550ebc1948d83e6454baab204766e0c328a20bdf42e4d2370495ead0f7805df5.webp",
+      "airports": [
+        "SFO"
+      ]
+    },
+    "rome": {
+      "file": "rome.358bba64d01cd317a538ee46d7dddb3e7906ebb51602f08ddf603a4402ec7a70.webp",
+      "airports": [
+        "FCO",
+        "CIA"
+      ]
+    },
+    "amsterdam": {
+      "file": "amsterdam.a0e6a9c008a08bbc274b3eabc24c704e39bad9315036289a138402f624b29471.webp",
+      "airports": [
+        "AMS"
+      ]
+    },
+    "bangkok": {
+      "file": "bangkok.dbbe263bd854d0d05197ff1a50293640d2e1a462f768f536f9ee6934abc8d90a.webp",
+      "airports": [
+        "BKK",
+        "DMK"
+      ]
+    },
+    "hong-kong": {
+      "file": "hong-kong.009f00bd17d166e8d81a4b4a86408fc988931fc5adadd092472176388a0f8dbf.webp",
+      "airports": [
+        "HKG"
+      ]
+    },
+    "istanbul": {
+      "file": "istanbul.d5787badab402bc2940b555d9253e0f8920b25778e26dd0c6f75595ddc787080.webp",
+      "airports": [
+        "IST",
+        "SAW"
+      ]
+    },
+    "new-delhi": {
+      "file": "new-delhi.75cd546353dadbfbc259469fa1b4dcc40f47c1bd74fa3577ec09ffa8cbd3f938.webp",
+      "airports": [
+        "DEL"
+      ]
+    },
+    "toronto": {
+      "file": "toronto.a263ccdd1ba3e9498e4ad76db269814398013cc74f20c41f8f162c80c1a12a71.webp",
+      "airports": [
+        "YYZ",
+        "YTZ"
+      ]
+    },
+    "sydney": {
+      "file": "sydney.d278c8f0aa243f8bdeebc27314cf53a705bcca0a6459e0bc040d6a166e134e82.webp",
+      "airports": [
+        "SYD"
+      ]
+    },
+    "seoul": {
+      "file": "seoul.3dbb0f29208fbd577221460bcd91ef97f7329f970b4c01f4ce029876618027d7.webp",
+      "airports": [
+        "ICN",
+        "GMP"
+      ]
+    },
+    "chicago": {
+      "file": "chicago.5c9eb4c671a8c05bca4dea1074b320b85997158e3904d13ae1de638a6c790281.webp",
+      "airports": [
+        "ORD",
+        "MDW"
+      ]
+    },
+    "mexico-city": {
+      "file": "mexico-city.bb8e75a866df80a3a15aefe962bd99e2de86d41ef507978365899c1168cb441f.webp",
+      "airports": [
+        "MEX",
+        "NLU"
+      ]
+    },
+    "sao-paulo": {
+      "file": "sao-paulo.64383b6171d372add7ab087735f8be104a354a21f23e229e40ea9fafec98fba1.webp",
+      "airports": [
+        "GRU",
+        "CGH"
+      ]
+    },
+    "shanghai": {
+      "file": "shanghai.2cb34aa6dac878f0583d7779f9e815da73af877b9b308983497f60cfeb687d4f.webp",
+      "airports": [
+        "PVG",
+        "SHA"
+      ]
+    },
+    "barcelona": {
+      "file": "barcelona.13364f565f211a18e89854753da68f2d732e89ceebca6b0a0e55fde109c5afd2.webp",
+      "airports": [
+        "BCN"
+      ]
+    },
+    "seattle": {
+      "file": "seattle.4d10e1a14bc38d2890250f93505d6af1500abe021ccf8f80ab32aac34d64cd19.webp",
+      "airports": [
+        "SEA"
+      ]
+    },
+    "rio-de-janeiro": {
+      "file": "rio-de-janeiro.5a6279c27cf6b5cdf0533020ad9672a019c02e741c84bcce32c6adc6534f2dcd.webp",
+      "airports": [
+        "GIG",
+        "SDU"
+      ]
+    },
+    "lisbon": {
+      "file": "lisbon.da110a7e3150dc6947b42a604ab7d82595f7666a904c65bcd02d1bc047bbefb1.webp",
+      "airports": [
+        "LIS"
+      ]
+    },
+    "kuala-lumpur": {
+      "file": "kuala-lumpur.079e103362040ee7f74d6f6469cf49f2c741c173dff233181ce2792619f3bdb4.webp",
+      "airports": [
+        "KUL",
+        "SZB"
+      ]
+    },
+    "vancouver": {
+      "file": "vancouver.c3407f1662b24a7f9a7cfc4117ae0f30ddd3a45268beeadd9a1cc594971b4187.webp",
+      "airports": [
+        "YVR"
+      ]
+    },
+    "miami": {
+      "file": "miami.c8be98bbeb1ccd872908a1439cb1fa550338f14e26bde572280bd9a7c9645ee8.webp",
+      "airports": [
+        "MIA"
+      ]
+    },
+    "mumbai": {
+      "file": "mumbai.f5326cd893b428db5b096f586c6d8027d09813976f339ada52682f68bbd2681a.webp",
+      "airports": [
+        "BOM"
+      ]
+    },
+    "doha": {
+      "file": "doha.40ea04e531b719c7d18c1097b5302b75ddab80e69ca3072190a4a0a6d76dd110.webp",
+      "airports": [
+        "DOH"
+      ]
+    },
+    "atlanta": {
+      "file": "atlanta.e00e617873cb80b1364ff83e37491e85c639f3c94a64895dc1f5f63759bc4a42.webp",
+      "airports": [
+        "ATL"
+      ]
+    },
+    "dallas": {
+      "file": "dallas.9315e8e56064b935900c9535de73ebd32031342f9a4b51601bf0584f93d87120.webp",
+      "airports": [
+        "DFW",
+        "DAL"
+      ]
+    },
+    "denver": {
+      "file": "denver.631bcd7455085441a395be8286a3b717f9691115ea1aeb1087b93e4f2ff7c5f0.webp",
+      "airports": [
+        "DEN"
+      ]
+    },
+    "beijing": {
+      "file": "beijing.41430ca8de9bfc67ad930c44dd0baadb70b9c684ece64b18a5ac3146a5a8e442.webp",
+      "airports": [
+        "PEK",
+        "PKX"
+      ]
+    },
+    "madrid": {
+      "file": "madrid.6b2ec4871e237b61edb2bd9b7ce4277f762948c5fc483c7893060d5f1b2cb5ae.webp",
+      "airports": [
+        "MAD"
+      ]
+    },
+    "frankfurt": {
+      "file": "frankfurt.5c9d8e9dfc1afd2d8048633774e4d94798c5f6240fd84a440273d8cad48ca503.webp",
+      "airports": [
+        "FRA"
+      ]
+    },
+    "guangzhou": {
+      "file": "guangzhou.b98ba84c9a5024a0e67b0337a3ba7f40e12f5175ad7e041efd91b28cf9c3a2d6.webp",
+      "airports": [
+        "CAN"
+      ]
+    },
+    "shenzhen": {
+      "file": "shenzhen.52f080f774ed8964062730fc775b39189f24152e13103af7dac084b4a9ddf996.webp",
+      "airports": [
+        "SZX"
+      ]
+    },
+    "taipei": {
+      "file": "taipei.7fc547144609274e6bac9682fe67356f5806f173ea46e23320b201d0e9913aff.webp",
+      "airports": [
+        "TPE",
+        "TSA"
+      ]
+    },
+    "las-vegas": {
+      "file": "las-vegas.d233a338dbe92a302680b11a1a44b02377055455ffc69215a9409a59dddaabdd.webp",
+      "airports": [
+        "LAS"
+      ]
+    },
+    "cairo": {
+      "file": "cairo.599f8e0bef69edd947dd3344be29c22aa6479d95abca93a4652761fc8d2ec9cd.webp",
+      "airports": [
+        "CAI"
+      ]
+    },
+    "cape-town": {
+      "file": "cape-town.75dad1690d817fc29b1069afa8f9d28d953b5e797d414b69f76cfb8431f7cc51.webp",
+      "airports": [
+        "CPT"
+      ]
+    },
+    "marrakech": {
+      "file": "marrakech.4a094b696b200260a225a4e3755614ab2d7c64d54a262141d0d7dcd023cce0e5.webp",
+      "airports": [
+        "RAK"
+      ]
+    },
+    "buenos-aires": {
+      "file": "buenos-aires.034237d5ffecb891d5c313ca8148a6fd8e0ee67caf4a5ad106b590ddd8a3acd5.webp",
+      "airports": [
+        "EZE",
+        "AEP"
+      ]
+    },
+    "athens": {
+      "file": "athens.8c474e8234ba3c3437b1efe96955744cfa4d7d528f3c8fcaf51e79192f6d2dfc.webp",
+      "airports": [
+        "ATH"
+      ]
+    },
+    "vienna": {
+      "file": "vienna.8c0cf325fa8190a869b2be41cd8c3b9c51e3e961643442baf024cb1b8c7e69c5.webp",
+      "airports": [
+        "VIE"
+      ]
+    },
+    "munich": {
+      "file": "munich.a2cc8f20f3011549dba6825979581ac501db0390d657618dc3176b908d69e6cf.webp",
+      "airports": [
+        "MUC"
+      ]
+    },
+    "zurich": {
+      "file": "zurich.38c546d9aa09dd1295c298f06d3060320e8c6ced0ee29a9bdffe9ff759e1411f.webp",
+      "airports": [
+        "ZRH"
+      ]
+    },
+    "boston": {
+      "file": "boston.d3913861839511860347cf32e06e09e486752a3deb799cd5e7f8404525329fd1.webp",
+      "airports": [
+        "BOS"
+      ]
+    },
+    "honolulu": {
+      "file": "honolulu.497e23632ac56a5c21eedc86650d683fee92e75c43a970604fccf6d67758073a.webp",
+      "airports": [
+        "HNL"
+      ]
+    }
+  }
+}
