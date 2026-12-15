@@ -8,6 +8,7 @@ import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -29,7 +30,9 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.PointMode
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -39,7 +42,12 @@ import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.IntSize
+import ca.amandeep.bcbpscanner.R
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
@@ -67,43 +75,22 @@ internal fun DestinationPoster(
     readyAtOpen: Boolean,
     stampSeed: Int,
 ) {
-    // Zero is the start of the stamp approach. Keep the original timing on cache hits.
-    val leadIn = if (readyAtOpen) CACHED_FADE - 90 else REVEAL_DURATION
-    val fade = if (readyAtOpen) CACHED_FADE else LATE_FADE
-    val fadeStart = if (readyAtOpen) -leadIn else -fade
-    // Only log entries have a shared ticket transition. Their ink is already dry.
-    val saved = motion != null
-    var contacted by rememberSaveable(stampSeed) { mutableStateOf(false) }
-    val view = LocalView.current
-    val impression = remember(stampSeed) { Impression(stampSeed) }
-    val elapsed = remember(stampSeed, leadIn) {
-        Animatable(if (readyAtOpen && (saved || contacted)) STAMP_DURATION.toFloat() else -leadIn.toFloat())
-    }
-    // Stop remeasuring the ticket once only the stamp is moving.
-    val visibleFraction by remember(elapsed) {
-        derivedStateOf {
-            if (readyAtOpen) 1f else revealEasing.transform(((elapsed.value + leadIn) / leadIn).coerceIn(0f, 1f))
+    // A late poster expands the ticket, while a cached one already has its space.
+    val reveal = remember(readyAtOpen) { Animatable(if (readyAtOpen && motion != null) 1f else 0f) }
+    LaunchedEffect(reveal) {
+        if (reveal.value < 1f) {
+            reveal.animateTo(
+                1f,
+                tween(
+                    durationMillis = if (readyAtOpen) CACHED_FADE else REVEAL_DURATION,
+                    delayMillis = if (readyAtOpen) 70 else 0,
+                    easing = LinearEasing,
+                ),
+            )
         }
     }
-    LaunchedEffect(elapsed) {
-        if (elapsed.value >= STAMP_DURATION) return@LaunchedEffect
-        val strike = date != null && !saved && !contacted
-        val end = if (strike) STAMP_DURATION else fadeStart + fade
-        val delay = when {
-            !readyAtOpen -> 0
-            motion == null -> 70
-            else -> 140
-        }
-        elapsed.animateTo(
-            end.toFloat(),
-            tween(leadIn + end, delayMillis = delay, easing = LinearEasing),
-        ) {
-            if (strike && !contacted && value >= CONTACT) {
-                contacted = true
-                // With system animations disabled Compose jumps directly to the end.
-                if (value < STAMP_DURATION) view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
-            }
-        }
+    val visibleFraction by remember(reveal) {
+        derivedStateOf { if (readyAtOpen) 1f else revealEasing.transform(reveal.value) }
     }
     Box(
         Modifier.fillMaxWidth().clipToBounds()
@@ -115,27 +102,125 @@ internal fun DestinationPoster(
             }
             .aspectRatio(POSTER_ASPECT_RATIO)
             .ticketDetail(motion)
-            .graphicsLayer { alpha = ((elapsed.value - fadeStart) / fade).coerceIn(0f, 1f) },
+            .graphicsLayer {
+                val remaining = (1f - reveal.value) * REVEAL_DURATION
+                alpha = if (readyAtOpen) reveal.value else (1f - remaining / LATE_FADE).coerceIn(0f, 1f)
+            },
     ) {
         Canvas(Modifier.matchParentSize()) {
             drawImage(artwork, dstSize = IntSize(size.width.toInt(), size.height.toInt()))
         }
         // A missing date should never appear as today's date on a scanned pass.
         if (date != null) {
+            val impression = remember(stampSeed) { Impression(stampSeed) }
             val placement = Modifier.align(AbsoluteAlignment.TopRight).graphicsLayer {
                 translationX = size.height * impression.dx
                 translationY = size.height * impression.dy
             }
-            Postmark(
-                airport,
-                date,
-                elapsed,
-                impression,
-                alreadyStamped = saved,
-                modifier = placement.fillMaxWidth(0.28f).aspectRatio(1.12f),
-            )
-            if (!saved) StampHead(elapsed, placement.fillMaxWidth(0.5f).aspectRatio(2f))
+            // Only flight log entries have a shared ticket transition. Their ink is already dry.
+            if (motion != null) {
+                Postmark(airport, date, impression, placement.fillMaxWidth(0.28f).aspectRatio(1.12f))
+            } else {
+                NewStamp(airport, date, impression, placement)
+            }
         }
+    }
+}
+
+@Composable
+private fun NewStamp(airport: String, date: LocalDate, impression: Impression, modifier: Modifier = Modifier) {
+    // Restore a finished impression after recreation or paging away, never a second strike.
+    var tapped by rememberSaveable(impression.seed) { mutableStateOf(false) }
+    val elapsed = remember(impression) { Animatable(if (tapped) STAMP_DURATION.toFloat() else -HINT_FADE.toFloat()) }
+    val view = LocalView.current
+    LaunchedEffect(elapsed, tapped) {
+        if (!tapped || elapsed.value >= STAMP_DURATION) return@LaunchedEffect
+        var contacted = false
+        elapsed.animateTo(STAMP_DURATION.toFloat(), tween(HINT_FADE + STAMP_DURATION, easing = LinearEasing)) {
+            if (!contacted && value >= CONTACT) {
+                contacted = true
+                if (value < STAMP_DURATION) view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
+            }
+        }
+    }
+    val showHint by remember(elapsed) { derivedStateOf { elapsed.value < 0f } }
+    val finished by remember(elapsed) { derivedStateOf { elapsed.value >= STAMP_DURATION } }
+    Box(modifier.fillMaxWidth(0.5f).aspectRatio(2f), contentAlignment = AbsoluteAlignment.TopRight) {
+        val seal = Modifier.fillMaxWidth(0.56f).aspectRatio(1.12f)
+        if (showHint) {
+            StampHint(
+                impression,
+                enabled = !tapped,
+                onTap = { tapped = true },
+                modifier = seal.graphicsLayer { alpha = -elapsed.value / HINT_FADE },
+            )
+        }
+        // Prepare both layers before the tap so contact only changes their drawing.
+        Postmark(airport, date, impression, seal.graphicsLayer { alpha = if (elapsed.value >= CONTACT) 1f else 0f })
+        if (!finished) StampHead(elapsed, Modifier.matchParentSize())
+    }
+}
+
+@Composable
+private fun StampHint(impression: Impression, enabled: Boolean, onTap: () -> Unit, modifier: Modifier = Modifier) {
+    val pulse = remember { Animatable(0f) }
+    LaunchedEffect(pulse) {
+        repeat(2) {
+            pulse.animateTo(1f, tween(1800))
+            pulse.animateTo(0f, tween(1800))
+        }
+    }
+    val label = stringResource(R.string.boarding_pass_tap_stamp)
+    val lines = label.uppercase(Locale.getDefault()).lines()
+    val paint = remember {
+        Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = stampInk.toArgb()
+            typeface = Typeface.DEFAULT_BOLD
+            textAlign = Paint.Align.CENTER
+            letterSpacing = 0.04f
+        }
+    }
+    Canvas(
+        modifier.semantics { contentDescription = label.replace('\n', ' ') }
+            .clickable(interactionSource = null, indication = null, enabled = enabled, role = Role.Button, onClick = onTap)
+            .graphicsLayer {
+                alpha = 0.62f + 0.18f * pulse.value
+                rotationZ = impression.angle
+                transformOrigin = TransformOrigin(0.45f, STAMP_CENTER_Y)
+            },
+    ) {
+        val origin = Offset(size.width * 0.45f, size.height * STAMP_CENTER_Y)
+        val r = size.height * STAMP_RADIUS
+        val dash = PathEffect.dashPathEffect(floatArrayOf(r * 0.07f, r * 0.12f))
+        drawCircle(stampInk, r, origin, style = Stroke(r * 0.038f, cap = StrokeCap.Round, pathEffect = dash))
+        drawWaves(origin, r, stampInk.copy(alpha = 0.54f))
+        val star = origin - Offset(0f, r * 0.56f)
+        val ray = r * 0.13f
+        val sparkle = Path().apply {
+            moveTo(star.x, star.y - ray)
+            quadraticTo(star.x, star.y, star.x + ray, star.y)
+            quadraticTo(star.x, star.y, star.x, star.y + ray)
+            quadraticTo(star.x, star.y, star.x - ray, star.y)
+            quadraticTo(star.x, star.y, star.x, star.y - ray)
+        }
+        drawPath(sparkle, stampInk)
+        lines.forEachIndexed { index, line ->
+            paint.textSize = r * if (index == 0) 0.29f else 0.35f
+            val baseline = origin.y + r * (index * 0.42f - 0.06f)
+            drawContext.canvas.nativeCanvas.drawText(line, origin.x, baseline, paint)
+        }
+    }
+}
+
+private fun DrawScope.drawWaves(origin: Offset, r: Float, ink: Color) {
+    for (i in -1..1) {
+        val x = origin.x + r * 0.99f
+        val y = origin.y + i * r * 0.24f
+        val wave = Path().apply {
+            moveTo(x, y)
+            relativeCubicTo(0.30f * r, 0.26f * r, 0.64f * r, -0.26f * r, 1.02f * r, 0f)
+        }
+        drawPath(wave, ink, style = Stroke(r * 0.041f))
     }
 }
 
@@ -160,9 +245,7 @@ private class Impression(val seed: Int) {
 private fun Postmark(
     airport: String,
     date: LocalDate,
-    elapsed: Animatable<Float, *>,
     impression: Impression,
-    alreadyStamped: Boolean,
     modifier: Modifier = Modifier,
 ) {
     val day = remember(date) { date.format(postmarkDate).uppercase(Locale.ENGLISH) }
@@ -177,7 +260,7 @@ private fun Postmark(
     Box(modifier) {
         Canvas(
             Modifier.matchParentSize().graphicsLayer {
-                alpha = if (alreadyStamped || elapsed.value >= CONTACT) impression.opacity else 0f
+                alpha = impression.opacity
                 rotationZ = impression.angle
                 transformOrigin = TransformOrigin(0.45f, STAMP_CENTER_Y)
             },
@@ -188,15 +271,7 @@ private fun Postmark(
             val r = size.height * STAMP_RADIUS
             drawCircle(stampInk, r, origin, style = Stroke(unit * 0.052f))
             drawCircle(stampInk, r * 0.906f, origin, style = Stroke(unit * 0.023f))
-            for (i in -1..1) {
-                val x = origin.x + r * 0.99f
-                val y = origin.y + i * r * 0.24f
-                val wave = Path().apply {
-                    moveTo(x, y)
-                    relativeCubicTo(0.30f * r, 0.26f * r, 0.64f * r, -0.26f * r, 1.02f * r, 0f)
-                }
-                drawPath(wave, stampInk, style = Stroke(unit * 0.038f))
-            }
+            drawWaves(origin, r, stampInk)
 
             fun line(text: String, offset: Float, fontSize: Float) {
                 lettering.textSize = unit * fontSize
@@ -237,6 +312,7 @@ private const val CACHED_FADE = 480
 private const val REVEAL_DURATION = 300
 private const val LATE_FADE = 250
 private val revealEasing = CubicBezierEasing(0.15f, 1f, 0.3f, 1f)
+private const val HINT_FADE = 100
 private const val CONTACT = 220
 private const val RELEASE = CONTACT + 50
 private const val STAMP_DURATION = RELEASE + 215
