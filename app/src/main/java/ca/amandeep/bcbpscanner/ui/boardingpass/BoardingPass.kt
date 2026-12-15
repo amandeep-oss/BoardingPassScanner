@@ -410,7 +410,11 @@ private fun TicketCard(
             ) {
                 if (poster != null && canExpand) {
                     DestinationPoster(
-                        poster, toCity, date, motion, readyAtOpen,
+                        poster,
+                        toCity,
+                        date,
+                        motion,
+                        readyAtOpen,
                         stampSeed = "$fromCity/$toCity/$date/$flightNum/$seat".hashCode(),
                     )
                 }

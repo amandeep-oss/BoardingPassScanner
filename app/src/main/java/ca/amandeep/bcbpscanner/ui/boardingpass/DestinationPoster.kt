@@ -1,8 +1,8 @@
 package ca.amandeep.bcbpscanner.ui.boardingpass
 
-import android.view.HapticFeedbackConstants
 import android.graphics.Paint
 import android.graphics.Typeface
+import android.view.HapticFeedbackConstants
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.LinearEasing
@@ -17,9 +17,8 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.ui.platform.LocalView
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.AbsoluteAlignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
@@ -39,6 +38,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.IntSize
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
@@ -212,9 +212,15 @@ private fun Postmark(
             impression.wornAt?.let { start ->
                 repeat(12) {
                     drawArc(
-                        Color.Black, start + grain.nextFloat() * 24f, 1f + grain.nextFloat() * 3f, false,
-                        origin - Offset(r, r), Size(2f * r, 2f * r),
-                        alpha = 0.38f, style = Stroke(unit * 0.065f), blendMode = BlendMode.DstOut,
+                        Color.Black,
+                        start + grain.nextFloat() * 24f,
+                        1f + grain.nextFloat() * 3f,
+                        false,
+                        origin - Offset(r, r),
+                        Size(2f * r, 2f * r),
+                        alpha = 0.38f,
+                        style = Stroke(unit * 0.065f),
+                        blendMode = BlendMode.DstOut,
                     )
                 }
             }
