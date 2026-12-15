@@ -33,15 +33,19 @@ android {
             shrinkResources = true
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }
+    }
+    flavorDimensions += "tier"
+    productFlavors {
+        full {
+            dimension = "tier"
+        }
         phonePreview {
-            initWith release
-            applicationIdSuffix ".phonepreview"
-            signingConfig signingConfigs.debug
-            matchingFallbacks = ['release']
+            dimension = "tier"
+            applicationIdSuffix = ".phonepreview"
+            signingConfig = signingConfigs.debug
             ndk { abiFilters.add("arm64-v8a") }
         }
     }
-    sourceSets.phonePreview.kotlin.srcDir("src/release/java")
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_25
         targetCompatibility JavaVersion.VERSION_25
@@ -64,8 +68,7 @@ android {
 }
 
 androidComponents {
-    onVariants(selector().withBuildType("phonePreview")) { variant ->
-        variant.androidResources.localeFilters.add("en")
+    onVariants(selector().withName("phonePreviewRelease")) { variant ->
         variant.packaging.jniLibs.useLegacyPackaging.set(true)
         variant.packaging.dex.useLegacyPackaging.set(true)
     }

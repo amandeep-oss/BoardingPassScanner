@@ -18,7 +18,9 @@ Some features of the app:
 
 Install JDK 25 and Android SDK Platform 37.2, then run `./gradlew assembleDebug --quiet --console=plain` from the repository root.
 
-Run `./gradlew :app:connectedDebugAndroidTest` on a test emulator to exercise both barcode paths.
+Use `./gradlew :app:assembleFullRelease` to build only the regular release APK. The `assembleRelease` task builds both flavors.
+
+Run `./gradlew :app:connectedFullDebugAndroidTest` on a test emulator to exercise both barcode paths.
 The tests generate fictional boarding passes as NV21 frames and image files. Filter Logcat by
 `ScanMatrix` for the source, format, case, detection result and elapsed milliseconds.
 File timings include image decoding. Camera timings start with a prepared frame and exclude focus and UI animation.
@@ -35,4 +37,14 @@ Built with:
 <a href="https://raw.githubusercontent.com/amandeepg/BoardingPassScanner/master/images/framescr1.webp"><img src="images/framescr1.webp" width="45%"/></a> 
 <a href="https://raw.githubusercontent.com/amandeepg/BoardingPassScanner/master/images/framescr2.webp"><img src="images/framescr2.webp" width="45%"/></a> 
 <a href="https://raw.githubusercontent.com/amandeepg/BoardingPassScanner/master/images/framescr3.webp"><img src="images/framescr3.webp" width="45%"/></a> 
-<a href="https://raw.githubusercontent.com/amandeepg/BoardingPassScanner/master/images/framescr4.webp"><img src="images/framescr4.webp" width="45%"/></a> 
+<a href="https://raw.githubusercontent.com/amandeepg/BoardingPassScanner/master/images/framescr4.webp"><img src="images/framescr4.webp" width="45%"/></a>
+
+## DeltaDrop phone preview
+
+Build **Boarding Pass Test** (`ca.amandeep.bcbpscanner.phonepreview`) with
+
+```sh
+./gradlew :app:assemblePhonePreviewRelease --quiet --console=plain
+```
+
+The signed APK at `app/build/outputs/apk/phonePreview/release/app-phonePreview-release.apk` installs alongside the regular app with separate data. Use this ARM64 variant for DeltaDrop.

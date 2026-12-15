@@ -33,8 +33,8 @@ changes or a new airport opens. A quarterly review is a reasonable default.
    python3 tools/update_airports.py "$snapshot" --write
    python3 tools/update_airports.py
    python3 tools/update_airports.py "$snapshot"
-   ./gradlew :app:assembleDebug :app:assembleRelease :app:lintDebug :app:lintKotlin
-   unzip -lv app/build/outputs/apk/release/app-release.apk | grep airport-cities
+   ./gradlew :app:assembleFullDebug :app:assembleFullRelease :app:lintFullDebug :app:lintKotlin
+   unzip -lv app/build/outputs/apk/full/release/app-full-release-unsigned.apk | grep airport-cities
    ```
 
    The second preview should report zero additions and changes. The column named
