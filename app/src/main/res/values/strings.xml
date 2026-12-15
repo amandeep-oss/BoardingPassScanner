@@ -41,8 +41,8 @@
     <string name="boarding_pass_previous">Previous flight</string>
     <string name="boarding_pass_next">Next flight</string>
     <string name="boarding_pass_missing_date">Date unavailable · Not saved to flight log</string>
-    <string name="flight_log_edit_date">Edit date</string>
-    <string name="flight_log_save_date">Save date</string>
+    <string name="flight_log_edit_date">Edit year</string>
+    <string name="flight_log_save_date">Save year</string>
     <string name="flight_log_remove">Remove flight</string>
     <string name="flight_log_remove_title">Remove this flight?</string>
     <string name="flight_log_duplicate">That flight is already saved for this date.</string>

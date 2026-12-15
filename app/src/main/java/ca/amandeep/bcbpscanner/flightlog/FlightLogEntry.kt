@@ -27,6 +27,8 @@ data class FlightLogEntry(
     val scannedDate: LocalDate = date,
     val marketingCarrier: String? = null,
 ) {
+    fun dateInYear(year: Int): LocalDate = LocalDate.ofYearDay(year, scannedDate.dayOfYear)
+
     val logoCarrier: String
         get() = marketingCarrier ?: carrier
 

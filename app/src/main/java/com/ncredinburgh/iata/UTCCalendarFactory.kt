@@ -15,6 +15,7 @@
  */
 package com.ncredinburgh.iata
 
+import java.time.Year
 import java.util.Calendar
 import kotlin.math.abs
 
@@ -26,15 +27,18 @@ object UTCCalendarFactory {
     fun getInstanceForDayOfYear(dayOfYear: Int): Calendar {
         val now = Calendar.getInstance()
 
-        val yearToUse = listOf(
-            Calendar.getInstance(),
-            Calendar.getInstance().apply { roll(Calendar.YEAR, -1) },
-            Calendar.getInstance().apply { roll(Calendar.YEAR, 1) },
-        )
-            .map { it.apply { it[Calendar.DAY_OF_YEAR] = dayOfYear } }
-            .minBy { abs(it.timeInMillis - now.timeInMillis) }
-
-        yearToUse[Calendar.DAY_OF_YEAR] = dayOfYear
-        return yearToUse
+        val year = now[Calendar.YEAR]
+        // A lenient Calendar would turn day 366 into January 1 in a common year.
+        val years = if (dayOfYear == 366) {
+            (year - 8..year + 8).filter { Year.isLeap(it.toLong()) }
+        } else {
+            listOf(year, year - 1, year + 1)
+        }
+        return years.map { candidate ->
+            (now.clone() as Calendar).apply {
+                set(Calendar.YEAR, candidate)
+                set(Calendar.DAY_OF_YEAR, dayOfYear)
+            }
+        }.minBy { abs(it.timeInMillis - now.timeInMillis) }
     }
 }

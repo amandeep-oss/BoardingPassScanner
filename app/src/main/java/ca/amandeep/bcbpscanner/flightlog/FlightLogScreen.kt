@@ -29,6 +29,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -37,8 +41,6 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.DatePicker
-import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -49,7 +51,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
-import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -92,11 +93,11 @@ import ca.amandeep.bcbpscanner.ui.boardingpass.ticketDrag
 import ca.amandeep.bcbpscanner.ui.boardingpass.ticketPart
 import ca.amandeep.bcbpscanner.ui.boardingpass.ticketShape
 import ca.amandeep.bcbpscanner.ui.boardingpass.ticketSize
-import java.time.Instant
 import java.time.LocalDate
+import java.time.Year
 import java.time.YearMonth
-import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
 
 private enum class FlightDialog { Details, Date, Remove }
 
@@ -168,30 +169,14 @@ fun FlightLogScreen(
     selection?.let { flight ->
         when (dialog) {
             FlightDialog.Details -> Unit
-            FlightDialog.Date -> {
-                val picker = rememberDatePickerState(
-                    initialSelectedDateMillis = flight.date.atStartOfDay().toInstant(ZoneOffset.UTC).toEpochMilli(),
-                    yearRange = 1900..(LocalDate.now().year + 2),
-                )
-                DatePickerDialog(
-                    onDismissRequest = { dialog = FlightDialog.Details },
-                    confirmButton = {
-                        TextButton(
-                            enabled = picker.selectedDateMillis != null,
-                            onClick = {
-                                picker.selectedDateMillis?.let { millis ->
-                                    onChangeDate(flight.id, Instant.ofEpochMilli(millis).atOffset(ZoneOffset.UTC).toLocalDate())
-                                }
-                                selectedId = null
-                            },
-                        ) { Text(stringResource(R.string.flight_log_save_date)) }
-                    },
-                    dismissButton = {
-                        TextButton(onClick = { dialog = FlightDialog.Details }) { Text(stringResource(android.R.string.cancel)) }
-                    },
-                ) { DatePicker(state = picker) }
-            }
-
+            FlightDialog.Date -> FlightYearDialog(
+                flight = flight,
+                onDismiss = { dialog = FlightDialog.Details },
+                onSave = { date ->
+                    onChangeDate(flight.id, date)
+                    selectedId = null
+                },
+            )
             FlightDialog.Remove -> AlertDialog(
                 onDismissRequest = { dialog = FlightDialog.Details },
                 title = { Text(stringResource(R.string.flight_log_remove_title)) },
@@ -211,6 +196,62 @@ fun FlightLogScreen(
             )
         }
     }
+}
+
+@Composable
+private fun FlightYearDialog(
+    flight: FlightLogEntry,
+    onDismiss: () -> Unit,
+    onSave: (LocalDate) -> Unit,
+) {
+    val years = remember(flight) {
+        val latest = maxOf(LocalDate.now().year + 2, flight.scannedDate.year, flight.date.year)
+        (latest downTo 1900).filter { flight.scannedDate.dayOfYear != 366 || Year.isLeap(it.toLong()) }
+    }
+    var selected by rememberSaveable(flight.id) {
+        mutableIntStateOf(if (flight.date.year in years) flight.date.year else flight.scannedDate.year)
+    }
+    val preview = flight.dateInYear(selected)
+    val grid = rememberLazyGridState(initialFirstVisibleItemIndex = (years.indexOf(selected) / 3 - 1).coerceAtLeast(0) * 3)
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.flight_log_edit_date)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text(
+                    preview.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.LONG)),
+                    style = MaterialTheme.typography.titleLarge,
+                    color = MaterialTheme.colorScheme.primary,
+                )
+                LazyVerticalGrid(
+                    columns = GridCells.Fixed(3),
+                    state = grid,
+                    modifier = Modifier.height(240.dp),
+                ) {
+                    items(years, key = { it }) { year ->
+                        val active = year == selected
+                        Surface(
+                            selected = active,
+                            onClick = { selected = year },
+                            shape = RoundedCornerShape(24.dp),
+                            color = if (active) MaterialTheme.colorScheme.primary else Color.Transparent,
+                        ) {
+                            Box(Modifier.height(48.dp), contentAlignment = Alignment.Center) {
+                                Text(year.toString(), style = MaterialTheme.typography.titleMedium)
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = { onSave(preview) }) { Text(stringResource(R.string.flight_log_save_date)) }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text(stringResource(android.R.string.cancel)) }
+        },
+    )
 }
 
 @Composable
