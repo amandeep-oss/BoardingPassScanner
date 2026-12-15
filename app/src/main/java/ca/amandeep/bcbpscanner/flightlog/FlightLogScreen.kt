@@ -66,6 +66,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.painterResource
@@ -81,6 +82,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import ca.amandeep.bcbpscanner.R
 import ca.amandeep.bcbpscanner.ui.boardingpass.EXPANSION_DURATION
+import ca.amandeep.bcbpscanner.ui.boardingpass.PosterStore
 import ca.amandeep.bcbpscanner.ui.boardingpass.SavedBoardingPass
 import ca.amandeep.bcbpscanner.ui.boardingpass.TicketPart
 import ca.amandeep.bcbpscanner.ui.boardingpass.TicketTransition
@@ -111,6 +113,7 @@ fun FlightLogScreen(
     val sheet = colorResource(R.color.boarding_pass_sheet)
     val ink = colorResource(R.color.boarding_pass_ink)
     val secondary = colorResource(R.color.boarding_pass_secondary)
+    val context = LocalContext.current
     val selection = flights.firstOrNull { it.id == selectedId }
     val visibility = remember(selectedId) { MutableTransitionState(false).apply { targetState = selectedId != null } }
     val close = { visibility.targetState = false }
@@ -124,8 +127,9 @@ fun FlightLogScreen(
             flights = flights,
             expandedId = selectedId.takeIf { visibility.targetState },
             onBack = onBack,
-            onOpen = {
-                selectedId = it
+            onOpen = { flight ->
+                PosterStore.get(context).request(flight.to)
+                selectedId = flight.id
                 dialog = FlightDialog.Details
             },
         )
@@ -214,7 +218,7 @@ private fun SharedTransitionScope.FlightList(
     flights: List<FlightLogEntry>,
     expandedId: String?,
     onBack: () -> Unit,
-    onOpen: (String) -> Unit,
+    onOpen: (FlightLogEntry) -> Unit,
 ) {
     val sheet = colorResource(R.color.boarding_pass_sheet)
     val ink = colorResource(R.color.boarding_pass_ink)
@@ -293,7 +297,7 @@ private fun SharedTransitionScope.FlightList(
                     }
                     itemsIndexed(entries, key = { _, flight -> flight.id }) { index, flight ->
                         FlightLogTicket(flight, index > 0, index < entries.lastIndex, flight.id == expandedId) {
-                            onOpen(flight.id)
+                            onOpen(flight)
                         }
                     }
                 }

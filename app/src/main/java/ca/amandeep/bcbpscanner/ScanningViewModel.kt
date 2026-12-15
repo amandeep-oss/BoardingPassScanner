@@ -7,6 +7,7 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import ca.amandeep.bcbpscanner.flightlog.FlightLogEntry
 import ca.amandeep.bcbpscanner.flightlog.FlightLogStore
+import ca.amandeep.bcbpscanner.ui.boardingpass.PosterStore
 import com.ncredinburgh.iata.model.IataCode
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -155,6 +156,9 @@ class ScanningViewModel(application: Application) : AndroidViewModel(application
             is State.DetectedAndStopped, State.Stopped, State.Importing -> State.DetectedAndStopped(barcode)
             State.FlightLog -> return
             else -> State.Detected(barcode)
+        }
+        barcode.flightSegments.firstOrNull()?.toCity?.let {
+            PosterStore.get(getApplication()).request(it.trim().uppercase())
         }
         val flights = barcode.flightSegments.mapNotNull(FlightLogEntry::from)
         if (flights.isNotEmpty()) {

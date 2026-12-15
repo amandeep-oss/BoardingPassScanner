@@ -41,6 +41,7 @@ import ca.amandeep.bcbpscanner.databinding.CameraBinding
 import ca.amandeep.bcbpscanner.flightlog.FlightLogScreen
 import ca.amandeep.bcbpscanner.ui.boardingpass.BoardingPass
 import ca.amandeep.bcbpscanner.ui.boardingpass.BoardingPassDialog
+import ca.amandeep.bcbpscanner.ui.boardingpass.PosterStore
 import ca.amandeep.bcbpscanner.ui.camera.CameraOverlay
 import ca.amandeep.bcbpscanner.ui.camera.PermissionRequestScreen
 import ca.amandeep.bcbpscanner.ui.theme.BCBPScannerTheme
@@ -57,6 +58,11 @@ class ScanningActivity : ComponentActivity() {
         onBarcodeSelected = { viewModel.setDetected(it) },
         onCancel = { viewModel.cancelImport() },
     )
+
+    override fun onStart() {
+        super.onStart()
+        PosterStore.get(this).start()
+    }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)

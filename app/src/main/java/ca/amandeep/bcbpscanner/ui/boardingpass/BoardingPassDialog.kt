@@ -33,6 +33,9 @@ import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.AlignmentLine
+import androidx.compose.ui.layout.HorizontalAlignmentLine
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.colorResource
@@ -46,9 +49,21 @@ import androidx.compose.ui.window.DialogWindowProvider
 import ca.amandeep.bcbpscanner.R
 import kotlinx.coroutines.launch
 
+// The header reports the difference between its visible and reserved height.
+internal val posterAnchor = HorizontalAlignmentLine(::minOf)
 internal val ticketShape = RoundedCornerShape(32.dp)
 internal val ticketSize = Modifier.safeDrawingPadding().padding(vertical = 16.dp)
     .widthIn(max = 520.dp).fillMaxWidth(0.92f)
+    .layout { measurable, constraints ->
+        val ticket = measurable.measure(constraints)
+        val anchor = ticket[posterAnchor].takeUnless { it == AlignmentLine.Unspecified } ?: 0
+        // Reserve transparent space outside the surface, keeping its bottom edge fixed.
+        // If the catalog itself arrived late, grow above the already centered pass.
+        val space = (constraints.maxHeight - ticket.height).coerceAtLeast(0)
+        val above = (-anchor).coerceIn(0, space)
+        val below = anchor.coerceIn(0, space)
+        layout(ticket.width, ticket.height + above + below) { ticket.place(0, above) }
+    }
 
 @Composable
 internal fun BoardingPassDialog(

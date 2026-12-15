@@ -2,6 +2,7 @@ package ca.amandeep.bcbpscanner.ui.boardingpass
 
 import android.content.res.Configuration
 import androidx.annotation.StringRes
+import androidx.compose.animation.EnterExitState
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -47,8 +48,12 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -73,6 +78,7 @@ import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import java.util.Locale
+import kotlin.math.roundToInt
 
 private enum class PassField(
     @get:StringRes val label: Int,
@@ -383,17 +389,37 @@ private fun TicketCard(
     var explanation by remember { mutableStateOf<PassField?>(null) }
     val explain: (PassField) -> Unit = { explanation = it }
 
+    val store = if (LocalInspectionMode.current) null else PosterStore.get(LocalContext.current)
+    val poster = store?.let { destinationPoster(toCity, it) }
+    val readyAtOpen = remember(toCity) { poster != null }
+    val reservePoster = remember(toCity) { readyAtOpen || store?.hasPoster(toCity) == true }
+    // Let the shared ticket animation land before changing its target bounds.
+    val canExpand = readyAtOpen || motion == null || motion.visibility.transition.currentState == EnterExitState.Visible
     Column(
-        modifier = modifier
-            .fillMaxWidth()
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = 12.dp)
-            .padding(top = 10.dp, bottom = 12.dp),
-        verticalArrangement = Arrangement.spacedBy(4.dp),
+        modifier = modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(bottom = 12.dp),
     ) {
+        if (reservePoster || poster != null) {
+            Box(
+                Modifier.fillMaxWidth().layout { measurable, constraints ->
+                    val header = measurable.measure(constraints)
+                    val reserved = if (reservePoster) (header.width / POSTER_ASPECT_RATIO).roundToInt() else 0
+                    layout(header.width, header.height, mapOf(posterAnchor to header.height - reserved)) {
+                        header.place(0, 0)
+                    }
+                },
+            ) {
+                if (poster != null && canExpand) {
+                    DestinationPoster(
+                        poster, toCity, date, motion, readyAtOpen,
+                        stampSeed = "$fromCity/$toCity/$date/$flightNum/$seat".hashCode(),
+                    )
+                }
+            }
+        }
         Surface(
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(20.dp),
+            modifier = Modifier.fillMaxWidth()
+                .then(if (reservePoster) Modifier else Modifier.padding(horizontal = 12.dp).padding(top = 10.dp)),
+            shape = if (reservePoster) RectangleShape else RoundedCornerShape(20.dp),
             color = colorResource(R.color.boarding_pass_brand_strip),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -408,7 +434,10 @@ private fun TicketCard(
         }
 
         Surface(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 12.dp)
+                .padding(top = if (reservePoster) 10.dp else 4.dp),
             shape = RoundedCornerShape(24.dp),
             color = colorResource(R.color.boarding_pass_ticket),
             contentColor = colorResource(R.color.boarding_pass_ink),
