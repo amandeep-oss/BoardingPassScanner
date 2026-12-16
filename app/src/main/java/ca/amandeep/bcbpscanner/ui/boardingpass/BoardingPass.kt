@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -89,6 +90,9 @@ private enum class PassField(
     Sequence(R.string.boarding_pass_sequence, R.string.boarding_pass_explain_sequence),
     Date(R.string.boarding_pass_date, R.string.boarding_pass_explain_date),
     Locator(R.string.boarding_pass_locator, R.string.boarding_pass_explain_locator),
+    Booking(R.string.boarding_pass_booking, R.string.boarding_pass_explain_locator),
+    Distance(R.string.boarding_pass_distance, R.string.boarding_pass_explain_distance),
+    Operator(R.string.boarding_pass_operator, R.string.boarding_pass_explain_operator),
     FrequentFlyer(R.string.boarding_pass_frequent_flyer, R.string.boarding_pass_explain_frequent_flyer),
     PreCheck(R.string.tsa_precheck, R.string.boarding_pass_explain_precheck),
     Ssss(R.string.boarding_pass_ssss, R.string.boarding_pass_explain_ssss),
@@ -142,28 +146,28 @@ private fun TicketFieldRows(
         val spacingPx = with(density) { spacing.roundToPx() }
         val paddingPx = with(density) { fieldHorizontalPadding.roundToPx() } * 2
         val widths = textWidths.map { maxOf(it + paddingPx, with(density) { 48.dp.roundToPx() }) }
-        val cellWidth = widths.max()
-        val freeSpace = constraints.maxWidth - spacingPx * (widths.size - 1) - widths.sum()
-        // Prefer equal columns, then give longer values (such as dates) room before wrapping.
-        val columns = ((constraints.maxWidth + spacingPx) / (cellWidth + spacingPx))
-            .coerceIn(1, visibleFields.size)
-        if (freeSpace >= 0 && columns < visibleFields.size) {
-            Row(horizontalArrangement = Arrangement.spacedBy(spacing)) {
-                visibleFields.forEachIndexed { index, (field, data) ->
-                    val width = widths[index] + freeSpace.toFloat() / widths.size
-                    ExplainedTicketField(field, data, onExplain, Modifier.weight(width), motion)
-                }
+        // Align successive rows using the widest value in each column. Reflow at larger font sizes.
+        val maxColumns = if (visibleFields.size == 4) 2 else minOf(3, visibleFields.size)
+        for (columns in maxColumns downTo 1) {
+            val required = IntArray(columns)
+            widths.forEachIndexed { index, width ->
+                required[index % columns] = maxOf(required[index % columns], width)
             }
-            return@BoxWithConstraints
-        }
-        Column(verticalArrangement = Arrangement.spacedBy(spacing)) {
-            for (row in visibleFields.chunked(columns)) {
-                Row(horizontalArrangement = Arrangement.spacedBy(spacing)) {
-                    for ((field, data) in row) {
-                        ExplainedTicketField(field, data, onExplain, Modifier.weight(1f), motion)
+            val available = constraints.maxWidth - spacingPx * (columns - 1)
+            val extra = available - required.sum()
+            if (extra < 0 && columns > 1) continue
+            val equal = required.max() * columns <= available
+            Column(verticalArrangement = Arrangement.spacedBy(spacing)) {
+                for (row in visibleFields.chunked(columns)) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(spacing)) {
+                        row.forEachIndexed { index, (field, data) ->
+                            val weight = if (equal || columns == 1) 1f else required[index] + extra.toFloat() / columns
+                            ExplainedTicketField(field, data, onExplain, Modifier.weight(weight), motion)
+                        }
                     }
                 }
             }
+            break
         }
     }
 }
@@ -236,6 +240,23 @@ internal fun TicketPerforation(height: Dp = 18.dp) {
     }
 }
 
+private fun securityField(indicator: String?): PassField? = when (indicator?.trim()) {
+    "1" -> PassField.Ssss
+    "3" -> PassField.PreCheck
+    else -> null
+}
+
+@Composable
+private fun distanceLabel(from: String, to: String): String? {
+    val meters = AirportToNameMap.distanceMeters(from, to) ?: return null
+    val country = LocalConfiguration.current.locales[0].country
+    return if (country == "US" || country == "GB") {
+        stringResource(R.string.boarding_pass_distance_miles, (meters / 1609.344).roundToInt())
+    } else {
+        stringResource(R.string.boarding_pass_distance_km, (meters / 1000).roundToInt())
+    }
+}
+
 @Composable
 internal fun SavedBoardingPass(
     flight: FlightLogEntry,
@@ -250,6 +271,10 @@ internal fun SavedBoardingPass(
         flightNum = flight.flightLabel,
         seat = flight.seat,
         date = flight.date,
+        passenger = flight.passenger.orEmpty(),
+        securityField = securityField(flight.securityIndicator),
+        locator = flight.bookingReference,
+        operator = flight.carrier.takeIf { it != flight.logoCarrier },
         motion = motion,
         menu = { FlightOptions(onEditDate, onRemove) },
     )
@@ -333,11 +358,6 @@ fun BoardingPass(
 private fun FlightTicket(passenger: String, flight: FlightSegment, modifier: Modifier = Modifier) {
     val operatingCarrier = flight.operatingCarrierDesignator?.trim()?.uppercase(Locale.US)
     val airline = flight.marketingCarrier ?: operatingCarrier
-    val securityField = when (flight.selecteeIndicator?.trim()) {
-        "1" -> PassField.Ssss
-        "3" -> PassField.PreCheck
-        else -> null
-    }
     val seat = flight.seatNumber?.trimStart('0')?.trim()
     val seq = flight.checkInSequenceNumber.trimStart('0').trim()
     val flightNum = flight.flightNumber.trimStart('0').trim().takeIf { it.isNotEmpty() }?.let { number ->
@@ -360,7 +380,7 @@ private fun FlightTicket(passenger: String, flight: FlightSegment, modifier: Mod
         date = flight.flightDate,
         modifier = modifier,
         passenger = passenger,
-        securityField = securityField,
+        securityField = securityField(flight.selecteeIndicator),
         seq = seq,
         locator = locator,
         frequentFlyer = frequentFlyer,
@@ -380,6 +400,7 @@ private fun TicketCard(
     securityField: PassField? = null,
     seq: String? = null,
     locator: String? = null,
+    operator: String? = null,
     frequentFlyer: String = "",
     motion: TicketTransition? = null,
     menu: (@Composable () -> Unit)? = null,
@@ -454,8 +475,11 @@ private fun TicketCard(
                     verticalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
                     if (passenger.isNotBlank() || securityField != null) {
-                        // The badge can use the empty edge of the passenger line for its touch target.
-                        Column(verticalArrangement = Arrangement.spacedBy((-4).dp)) {
+                        FlowRow(
+                            modifier = Modifier.fillMaxWidth().ticketDetail(motion),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            itemVerticalAlignment = Alignment.CenterVertically,
+                        ) {
                             if (passenger.isNotBlank()) {
                                 TicketField(
                                     R.string.boarding_pass_passenger,
@@ -471,6 +495,9 @@ private fun TicketCard(
                             PassField.Flight to flightNum,
                             PassField.Seat to seat,
                             PassField.Date to dateLabel,
+                            PassField.Distance to distanceLabel(fromCity, toCity),
+                            PassField.Booking to locator,
+                            PassField.Operator to operator,
                             motion = motion,
                             onExplain = explain,
                         )

@@ -41,6 +41,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -171,7 +172,7 @@ private fun StampHint(impression: Impression, enabled: Boolean, onTap: () -> Uni
         }
     }
     val label = stringResource(R.string.boarding_pass_tap_stamp)
-    val lines = label.uppercase(Locale.getDefault()).lines()
+    val lines = label.uppercase(LocalConfiguration.current.locales[0]).lines()
     val paint = remember {
         Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = stampInk.toArgb()

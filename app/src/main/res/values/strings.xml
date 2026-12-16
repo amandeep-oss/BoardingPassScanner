@@ -14,10 +14,13 @@
     <string name="boarding_pass_passenger">Passenger</string>
     <string name="boarding_pass_flight">Flight</string>
     <string name="boarding_pass_seat">Seat</string>
+    <string name="boarding_pass_booking">Booking ref.</string>
     <string name="boarding_pass_distance">Distance</string>
     <string name="boarding_pass_distance_miles">%1$,d mi</string>
     <string name="boarding_pass_distance_km">%1$,d km</string>
     <string name="boarding_pass_explain_distance">Estimated direct distance between the airports. The route flown may be longer.</string>
+    <string name="boarding_pass_operator">Operated by</string>
+    <string name="boarding_pass_explain_operator">The operating airline’s code. The logo shows the airline that marketed this flight.</string>
     <string name="boarding_pass_sequence">Sequence</string>
     <string name="boarding_pass_date">Date</string>
     <string name="boarding_pass_locator">Locator</string>
