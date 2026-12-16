@@ -3,10 +3,14 @@ package ca.amandeep.bcbpscanner.ui.boardingpass
 import android.graphics.Paint
 import android.graphics.Typeface
 import android.view.HapticFeedbackConstants
+import androidx.compose.animation.EnterExitState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -78,8 +82,10 @@ internal fun DestinationPoster(
 ) {
     // A late poster expands the ticket, while a cached one already has its space.
     val reveal = remember(readyAtOpen) { Animatable(if (readyAtOpen && motion != null) 1f else 0f) }
-    LaunchedEffect(reveal) {
-        if (reveal.value < 1f) {
+    // Freeze the header bounds if the ticket starts closing during a download or reveal.
+    val closing = motion?.visibility?.transition?.targetState == EnterExitState.PostExit
+    LaunchedEffect(reveal, closing) {
+        if (!closing && reveal.value < 1f) {
             reveal.animateTo(
                 1f,
                 tween(
@@ -90,8 +96,9 @@ internal fun DestinationPoster(
             )
         }
     }
-    val visibleFraction by remember(reveal) {
-        derivedStateOf { if (readyAtOpen) 1f else revealEasing.transform(reveal.value) }
+    val heightEasing = if (motion == null) revealEasing else savedRevealEasing
+    val visibleFraction by remember(reveal, heightEasing) {
+        derivedStateOf { if (readyAtOpen) 1f else heightEasing.transform(reveal.value) }
     }
     Box(
         Modifier.fillMaxWidth().clipToBounds()
@@ -102,10 +109,13 @@ internal fun DestinationPoster(
                 layout(poster.width, height) { poster.place(0, height - poster.height) }
             }
             .aspectRatio(POSTER_ASPECT_RATIO)
-            .ticketDetail(motion)
+            .posterTransition(motion)
             .graphicsLayer {
-                val remaining = (1f - reveal.value) * REVEAL_DURATION
-                alpha = if (readyAtOpen) reveal.value else (1f - remaining / LATE_FADE).coerceIn(0f, 1f)
+                alpha = when {
+                    readyAtOpen -> reveal.value
+                    motion != null -> LinearOutSlowInEasing.transform(reveal.value)
+                    else -> (1f - (1f - reveal.value) * REVEAL_DURATION / LATE_FADE).coerceIn(0f, 1f)
+                }
             },
     ) {
         Canvas(Modifier.matchParentSize()) {
@@ -125,6 +135,18 @@ internal fun DestinationPoster(
                 NewStamp(airport, date, impression, placement)
             }
         }
+    }
+}
+
+// Bring the illustration in with the airline logo, before the smaller ticket text.
+@Composable
+private fun Modifier.posterTransition(motion: TicketTransition?): Modifier {
+    if (motion == null) return this
+    return with(motion.visibility) {
+        animateEnterExit(
+            enter = fadeIn(tween(230, delayMillis = 100)),
+            exit = fadeOut(tween(155, delayMillis = 35)),
+        )
     }
 }
 
@@ -312,6 +334,7 @@ internal const val POSTER_ASPECT_RATIO = 2.5f
 private const val CACHED_FADE = 480
 private const val REVEAL_DURATION = 300
 private const val LATE_FADE = 250
+private val savedRevealEasing = CubicBezierEasing(0.3f, 0f, 0.2f, 1f)
 private val revealEasing = CubicBezierEasing(0.15f, 1f, 0.3f, 1f)
 private const val HINT_FADE = 100
 private const val CONTACT = 220
