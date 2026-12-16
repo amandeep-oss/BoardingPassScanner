@@ -1,9 +1,16 @@
 package ca.amandeep.bcbpscanner
 
+import android.graphics.Bitmap
+import android.graphics.Color
+import android.net.Uri
+import androidx.test.platform.app.InstrumentationRegistry
 import ca.amandeep.bcbpscanner.flightlog.FlightLogStore
 import ca.amandeep.bcbpscanner.flightlog.ScannedFlight
 import ca.amandeep.bcbpscanner.flightlog.inferFlightDate
+import com.google.zxing.BarcodeFormat
+import com.google.zxing.MultiFormatWriter
 import com.ncredinburgh.iata.Parser
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Rule
@@ -73,5 +80,35 @@ class BatchImportTest {
         assertEquals(3, result.pages.size)
         assertEquals("012C", result.pages.first().segment.seatNumber)
         assertEquals("12C", FlightLogStore(file).read().first().seat)
+    }
+
+    @Test
+    fun mixedImagesAndCroppedOriginalDate() = runBlocking {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val bitmap = Bitmap.createBitmap(320, 320, Bitmap.Config.ARGB_8888)
+
+        fun image(): Uri {
+            val file = folder.newFile()
+            file.outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+            return Uri.fromFile(file)
+        }
+        val blank = image()
+        val matrix = MultiFormatWriter().encode(first, BarcodeFormat.QR_CODE, 320, 320)
+        for (y in 0 until 320) {
+            for (x in 0 until 320) bitmap.setPixel(x, y, if (matrix[x, y]) Color.BLACK else Color.WHITE)
+        }
+        val pass = image()
+        val invalid = Uri.fromFile(folder.newFile())
+        val progress = mutableListOf<Int>()
+        val batch = decodeImages(context, listOf(blank, invalid, pass), false, null) { progress.add(it) } as ImageImport.Decoded
+        assertEquals(listOf(1, 2, 3), progress)
+        assertEquals(2, batch.unreadable)
+        assertEquals(1, batch.pages.size)
+        val crop = decodeImages(context, listOf(blank), false, null) {} as ImageImport.NeedsCrop
+        assertEquals(blank, crop.uri)
+        assertEquals(ImageImport.NoBarcode, decodeImages(context, listOf(blank), true, null) {})
+        assertEquals(ImageImport.InvalidImage, decodeImages(context, listOf(invalid), false, null) {})
+        val cropped = decodeImages(context, listOf(pass), true, LocalDate.of(2022, 12, 31)) {} as ImageImport.Decoded
+        assertEquals(LocalDate.of(2023, 1, 1), cropped.pages.single().date)
     }
 }

@@ -50,13 +50,14 @@ class ScanningCameraController(
             viewModel.stateFlow.collectLatest { state ->
                 d { "Current workflow state: ${state.javaClass}" }
                 when (state) {
-                    ScanningViewModel.State.Importing -> {
+                    is ScanningViewModel.State.Importing -> {
                         // Detach views on Main, but let the picker open while the camera closes.
                         // collectLatest waits for shutdown before a quick cancel can restart it.
                         val source = preview?.detachCamera() ?: return@collectLatest
                         withContext(NonCancellable + Dispatchers.IO) { source.stop() }
                     }
 
+                    is ScanningViewModel.State.Imported,
                     ScanningViewModel.State.Stopped,
                     ScanningViewModel.State.FlightLog,
                     is ScanningViewModel.State.DetectedAndStopped,

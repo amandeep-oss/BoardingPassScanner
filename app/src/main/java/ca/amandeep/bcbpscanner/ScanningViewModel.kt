@@ -2,16 +2,20 @@ package ca.amandeep.bcbpscanner
 
 import android.Manifest
 import android.app.Application
+import android.net.Uri
 import android.os.SystemClock
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import ca.amandeep.bcbpscanner.flightlog.FlightLogEntry
 import ca.amandeep.bcbpscanner.flightlog.FlightLogStore
+import ca.amandeep.bcbpscanner.flightlog.ScannedFlight
 import ca.amandeep.bcbpscanner.ui.boardingpass.PosterStore
 import com.ncredinburgh.iata.model.IataCode
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -39,13 +43,14 @@ class ScanningViewModel(application: Application) : AndroidViewModel(application
             flashOnFlow.value = value
         }
 
-    val stateFlow = MutableStateFlow<State>(State.Stopped)
+    private val mutableState = MutableStateFlow<State>(State.Stopped)
+    val stateFlow = mutableState.asStateFlow()
 
     @OptIn(ExperimentalSplittiesApi::class)
     var state: State
         get() = stateFlow.value
-        set(value) {
-            stateFlow.value =
+        private set(value) {
+            mutableState.value =
                 if (hasPermission(Manifest.permission.CAMERA)) {
                     value
                 } else {
@@ -58,25 +63,41 @@ class ScanningViewModel(application: Application) : AndroidViewModel(application
 
         data object Detecting : State
 
-        data object Importing : State
+        sealed interface Importing : State
+
+        data object Picking : Importing
+
+        data class Scanning(val current: Int, val total: Int) : Importing
+
+        class NeedsCrop(val uri: Uri, val date: LocalDate?) : Importing
+
+        class Cropping(val date: LocalDate?) : Importing
+
+        class ImportError(val message: Int) : Importing
+
+        data object Saving : Importing
 
         data object FlightLog : State
 
-        open class Detected(val code: IataCode) : State
+        class Imported(val pages: List<ScannedFlight>, val summary: ImportSummary?) : State
+
+        open class Detected(val code: IataCode) : State {
+            val pages = ScannedFlight.pages(code)
+        }
 
         class DetectedAndStopped(code: IataCode) : Detected(code), State
 
         val isStopped: Boolean
-            get() = this is Stopped || this is DetectedAndStopped || this is Importing || this is FlightLog
+            get() = this is Stopped || this is DetectedAndStopped || this is Importing || this is Imported || this is FlightLog
 
         fun asStopped() = when (this) {
-            Importing, FlightLog -> this
+            is Importing, FlightLog, is Imported -> this
             is Detected -> DetectedAndStopped(code)
             else -> Stopped
         }
 
         fun asDetecting() = when (this) {
-            Importing, FlightLog -> this
+            is Importing, FlightLog, is Imported -> this
             is DetectedAndStopped -> Detected(code)
             else -> Detecting
         }
@@ -91,12 +112,76 @@ class ScanningViewModel(application: Application) : AndroidViewModel(application
         state = state.asDetecting()
     }
 
-    fun startImport() {
-        state = State.Importing
+    private var importJob: Job? = null
+
+    internal fun startPicking(): Boolean {
+        if (state != State.Detecting && state != State.Stopped) return false
+        state = State.Picking
+        return true
+    }
+
+    internal fun startCrop(request: State.NeedsCrop): Boolean {
+        if (state !== request) return false
+        state = State.Cropping(request.date)
+        return true
     }
 
     fun cancelImport() {
-        if (state == State.Importing) state = State.Detecting
+        if (state !is State.Importing || state == State.Saving) return
+        importJob?.cancel()
+        state = State.Detecting
+    }
+
+    data class ImportSummary(
+        val added: Int,
+        val duplicates: Int,
+        val unreadable: Int,
+        val incomplete: Int,
+        val failed: Boolean = false,
+    )
+
+    internal fun importImages(images: List<Uri>, crop: State.Cropping? = null) {
+        val previous = importJob
+        if (state != State.Saving) previous?.cancel()
+        importJob = viewModelScope.launch {
+            previous?.join()
+            val decoded = decodeImages(getApplication(), images, crop != null, crop?.date) { current ->
+                state = State.Scanning(current, images.size)
+            }
+            state = when (decoded) {
+                ImageImport.InvalidImage -> State.ImportError(R.string.barcode_fail_open_body)
+                ImageImport.NoBarcode -> State.ImportError(R.string.barcode_fail_parse_body)
+                is ImageImport.NeedsCrop -> State.NeedsCrop(decoded.uri, decoded.date)
+                is ImageImport.Decoded -> saveImport(decoded, images.size > 1)
+            }
+        }
+    }
+
+    private suspend fun saveImport(batch: ImageImport.Decoded, multiple: Boolean): State.Imported {
+        val pages = batch.pages
+        if (pages.isEmpty()) return State.Imported(pages, ImportSummary(0, 0, batch.unreadable, 0))
+        return flightLogMutex.withLock {
+            state = State.Saving
+            val result = try {
+                withContext(Dispatchers.IO) { flightLog.importPages(pages) }
+            } catch (error: CancellationException) {
+                throw error
+            } catch (_: Exception) {
+                return@withLock State.Imported(pages, ImportSummary(0, 0, batch.unreadable, 0, failed = true))
+            }
+            savedFlights.value = result.flights
+            val summary = if (multiple) {
+                ImportSummary(result.added, result.matched - result.added, batch.unreadable, pages.size - result.matched)
+            } else {
+                null
+            }
+            State.Imported(result.pages, summary)
+        }
+    }
+
+    fun viewImported() {
+        val imported = state as? State.Imported ?: return
+        state = State.Imported(imported.pages, null)
     }
 
     fun openFlightLog() {
@@ -130,8 +215,11 @@ class ScanningViewModel(application: Application) : AndroidViewModel(application
     }
 
     fun dismissPass() {
-        val displayedPass = state as? State.Detected ?: return
-        dismissedPasses[displayedPass.code] = null
+        when (val current = state) {
+            is State.Detected -> dismissedPasses[current.code] = null
+            is State.Imported -> Unit
+            else -> return
+        }
         state = State.Detecting
     }
 
@@ -152,15 +240,13 @@ class ScanningViewModel(application: Application) : AndroidViewModel(application
     }
 
     fun setDetected(barcode: IataCode) {
-        state = when (state) {
-            is State.DetectedAndStopped, State.Stopped, State.Importing -> State.DetectedAndStopped(barcode)
-            State.FlightLog -> return
-            else -> State.Detected(barcode)
-        }
+        if (state != State.Detecting) return
+        val detected = State.Detected(barcode)
+        state = detected
         barcode.flightSegments.firstOrNull()?.toCity?.let {
             PosterStore.get(getApplication()).request(it.trim().uppercase())
         }
-        val flights = FlightLogEntry.from(barcode)
+        val flights = detected.pages.mapNotNull { FlightLogEntry.from(it) }
         if (flights.isNotEmpty()) {
             updateFlightLog { flightLog.save(flights) }
         }

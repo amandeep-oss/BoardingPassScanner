@@ -68,7 +68,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import ca.amandeep.bcbpscanner.R
 import ca.amandeep.bcbpscanner.flightlog.FlightLogEntry
-import ca.amandeep.bcbpscanner.flightlog.flightDate
+import ca.amandeep.bcbpscanner.flightlog.ScannedFlight
 import ca.amandeep.bcbpscanner.flightlog.marketingCarrier
 import ca.amandeep.bcbpscanner.ui.theme.BCBPScannerTheme
 import com.ncredinburgh.iata.model.FlightSegment
@@ -311,14 +311,12 @@ private fun FlightOptions(onEditDate: () -> Unit, onRemove: () -> Unit) {
 }
 
 @Composable
-fun BoardingPass(
-    iataCode: IataCode,
+internal fun BoardingPass(
+    flights: List<ScannedFlight>,
     modifier: Modifier = Modifier,
 ) {
-    val flights = iataCode.flightSegments
-    val passenger = iataCode.passengerName.trim()
     if (flights.size == 1) {
-        FlightTicket(passenger, flights.first(), modifier)
+        FlightTicket(flights.first(), modifier)
         return
     }
 
@@ -330,7 +328,7 @@ fun BoardingPass(
             modifier = Modifier.weight(1f, fill = false),
             verticalAlignment = Alignment.Top,
         ) { index ->
-            FlightTicket(passenger, flights[index])
+            FlightTicket(flights[index])
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
             IconButton(
@@ -355,7 +353,9 @@ fun BoardingPass(
 }
 
 @Composable
-private fun FlightTicket(passenger: String, flight: FlightSegment, modifier: Modifier = Modifier) {
+private fun FlightTicket(page: ScannedFlight, modifier: Modifier = Modifier) {
+    val flight = page.segment
+    val passenger = page.pass.passengerName.trim()
     val operatingCarrier = flight.operatingCarrierDesignator?.trim()?.uppercase(Locale.US)
     val airline = flight.marketingCarrier ?: operatingCarrier
     val seat = flight.seatNumber?.trimStart('0')?.trim()
@@ -377,7 +377,7 @@ private fun FlightTicket(passenger: String, flight: FlightSegment, modifier: Mod
         toCity = toCity,
         flightNum = flightNum,
         seat = seat,
-        date = flight.flightDate,
+        date = page.date,
         modifier = modifier,
         passenger = passenger,
         securityField = securityField(flight.selecteeIndicator),
@@ -569,7 +569,7 @@ private fun Sample(
 ) {
     BCBPScannerTheme {
         Surface(color = colorResource(R.color.boarding_pass_sheet)) {
-            BoardingPass(iataCode)
+            BoardingPass(ScannedFlight.pages(iataCode))
         }
     }
 }
