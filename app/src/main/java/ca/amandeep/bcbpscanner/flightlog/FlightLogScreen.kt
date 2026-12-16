@@ -39,8 +39,12 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.outlined.ImportExport
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -104,7 +108,8 @@ import java.time.format.FormatStyle
 private enum class FlightDialog { Details, Date, Remove }
 
 @Composable
-fun FlightLogScreen(
+internal fun FlightLogScreen(
+    transfer: FlightLogTransfer,
     flights: List<FlightLogEntry>,
     onBack: () -> Unit,
     onRemove: (String) -> Unit,
@@ -127,6 +132,7 @@ fun FlightLogScreen(
 
     SharedTransitionLayout(modifier.fillMaxSize()) {
         FlightList(
+            transfer = transfer,
             flights = flights,
             expandedId = selectedId.takeIf { visibility.targetState },
             onBack = onBack,
@@ -258,6 +264,7 @@ private fun FlightYearDialog(
 
 @Composable
 private fun SharedTransitionScope.FlightList(
+    transfer: FlightLogTransfer,
     flights: List<FlightLogEntry>,
     expandedId: String?,
     onBack: () -> Unit,
@@ -267,9 +274,15 @@ private fun SharedTransitionScope.FlightList(
     val ink = colorResource(R.color.boarding_pass_ink)
     val secondary = colorResource(R.color.boarding_pass_secondary)
     val accent = colorResource(R.color.flight_log_rail)
+    var menu by remember { mutableStateOf(false) }
+    var showBackup by rememberSaveable { mutableStateOf(false) }
     var showAbout by rememberSaveable { mutableStateOf(false) }
     val listState = rememberLazyListState()
     BackHandler(enabled = showAbout) { showAbout = false }
+    if (showBackup) {
+        BackupScreen(transfer, flights.size, onBack = { showBackup = false })
+        return
+    }
     if (showAbout) {
         AboutScreen(onBack = { showAbout = false })
         return
@@ -289,8 +302,28 @@ private fun SharedTransitionScope.FlightList(
                     }
                 },
                 actions = {
-                    IconButton(onClick = { showAbout = true }) {
-                        Icon(Icons.Outlined.Info, stringResource(R.string.about), tint = secondary)
+                    Box {
+                        IconButton(onClick = { menu = true }) {
+                            Icon(Icons.Filled.MoreVert, stringResource(R.string.flight_log_menu), tint = secondary)
+                        }
+                        DropdownMenu(expanded = menu, onDismissRequest = { menu = false }, containerColor = sheet) {
+                            DropdownMenuItem(
+                                text = { Text(stringResource(R.string.backup_title)) },
+                                leadingIcon = { Icon(Icons.Outlined.ImportExport, null) },
+                                onClick = {
+                                    menu = false
+                                    showBackup = true
+                                },
+                            )
+                            DropdownMenuItem(
+                                text = { Text(stringResource(R.string.about)) },
+                                leadingIcon = { Icon(Icons.Outlined.Info, null) },
+                                onClick = {
+                                    menu = false
+                                    showAbout = true
+                                },
+                            )
+                        }
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(

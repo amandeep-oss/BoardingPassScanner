@@ -70,4 +70,29 @@
     <string name="about_back">Back to flight log</string>
     <string name="privacy_policy_url" translatable="false">https://public-content-hosting.amandeep.ca/apps/boarding-pass-scanner/privacy</string>
     <string name="privacy_policy_open_error">Couldn’t open the privacy policy. Make sure a web browser is installed.</string>
+    <string name="flight_log_menu">Flight log options</string>
+    <string name="backup_title">Backup &amp; restore</string>
+    <plurals name="backup_count">
+        <item quantity="one">%1$d flight on this device</item>
+        <item quantity="other">%1$d flights on this device</item>
+    </plurals>
+    <string name="backup_export">Export flight log</string>
+    <string name="backup_export_body">Save an unencrypted JSON file</string>
+    <string name="backup_import">Import flight log</string>
+    <string name="backup_import_body">Review changes before importing</string>
+    <string name="backup_warning_title">Export flight log?</string>
+    <string name="backup_warning">This file is not encrypted. Anyone with the file can read your boarding pass barcodes, passenger names, booking references, frequent flyer numbers and other personal details.\n\nOnly save or share it somewhere you trust.</string>
+    <string name="backup_export_confirm">Export</string>
+    <string name="backup_import_confirm">Import</string>
+    <string name="backup_preview">Review import</string>
+    <string name="backup_counts">Flights to add: %1$d\nFlights to update: %2$d\nDuplicates to skip: %3$d</string>
+    <string name="backup_merge">Missing details and year corrections will be filled in. Your existing corrections take priority. No flights will be removed.</string>
+    <string name="backup_unchanged">Your flight log already contains these flights. No changes needed.</string>
+    <string name="backup_exporting">Exporting flight log…</string>
+    <string name="backup_reading">Checking backup…</string>
+    <string name="backup_exported">Flight log exported. Keep the file private.</string>
+    <string name="backup_restored">Flight log imported and encrypted on this device.</string>
+    <string name="backup_write_error">Could not export the flight log. Check the destination and available space.</string>
+    <string name="backup_read_error">Could not read this backup. Choose a valid Boarding Pass Scanner JSON file. Your flight log is unchanged.</string>
+    <string name="backup_restore_error">Could not apply this import. Reopen the backup to review the latest changes.</string>
 </resources>

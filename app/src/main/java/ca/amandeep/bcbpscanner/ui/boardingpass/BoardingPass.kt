@@ -50,6 +50,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
@@ -222,7 +223,7 @@ private fun FieldExplanation(field: PassField, onDismiss: () -> Unit) {
 }
 
 @Composable
-internal fun TicketPerforation(height: Dp = 18.dp) {
+internal fun TicketPerforation(height: Dp = 18.dp, dotted: Boolean = false) {
     val sheetColor = colorResource(R.color.boarding_pass_sheet)
     val perforationColor = colorResource(R.color.boarding_pass_perforation)
 
@@ -232,8 +233,9 @@ internal fun TicketPerforation(height: Dp = 18.dp) {
             color = perforationColor,
             start = Offset(notchRadius, center.y),
             end = Offset(size.width - notchRadius, center.y),
-            strokeWidth = 1.dp.toPx(),
-            pathEffect = PathEffect.dashPathEffect(floatArrayOf(5.dp.toPx(), 5.dp.toPx())),
+            strokeWidth = if (dotted) 1.5.dp.toPx() else 1.dp.toPx(),
+            cap = if (dotted) StrokeCap.Round else StrokeCap.Butt,
+            pathEffect = PathEffect.dashPathEffect(floatArrayOf(if (dotted) 0.1f else 5.dp.toPx(), 5.dp.toPx())),
         )
         drawCircle(sheetColor, notchRadius, Offset(0f, center.y))
         drawCircle(sheetColor, notchRadius, Offset(size.width, center.y))

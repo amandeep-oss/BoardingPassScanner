@@ -8,6 +8,7 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import ca.amandeep.bcbpscanner.flightlog.FlightLogEntry
 import ca.amandeep.bcbpscanner.flightlog.FlightLogStore
+import ca.amandeep.bcbpscanner.flightlog.FlightLogTransfer
 import ca.amandeep.bcbpscanner.flightlog.ScannedFlight
 import ca.amandeep.bcbpscanner.ui.boardingpass.PosterStore
 import com.ncredinburgh.iata.model.IataCode
@@ -32,6 +33,10 @@ class ScanningViewModel(application: Application) : AndroidViewModel(application
     val flashOnFlow = MutableStateFlow(false)
     val savedFlights = MutableStateFlow<List<FlightLogEntry>>(emptyList())
     val flightLogError = MutableStateFlow<Int?>(null)
+
+    internal val transfer = FlightLogTransfer(application.contentResolver, viewModelScope, flightLog, flightLogMutex) {
+        savedFlights.value = it
+    }
 
     init {
         updateFlightLog(flightLog::read)

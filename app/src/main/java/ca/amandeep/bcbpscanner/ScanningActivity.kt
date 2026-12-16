@@ -103,6 +103,7 @@ class ScanningActivity : ComponentActivity() {
             BCBPScannerTheme {
                 if (state == State.FlightLog) {
                     FlightLogScreen(
+                        transfer = viewModel.transfer,
                         flights = savedFlights,
                         onBack = viewModel::closeFlightLog,
                         onRemove = viewModel::removeFlight,
