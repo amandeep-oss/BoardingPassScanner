@@ -5,6 +5,31 @@ Each three-letter code maps directly to an English destination label. The app re
 map once in the background. All lookup data ships in the APK and works offline. An
 unknown code still appears on the pass with its city label blank.
 
+The flight log estimates direct distances using [airport-coordinates.bin](../app/src/main/assets/airport-coordinates.bin).
+Each covered code maps to latitude and longitude rounded to two decimal places from
+[OurAirports](https://ourairports.com/data/). The app omits distance when a position is
+unknown. Review updates in `coordinates.csv`, including removals and reassigned codes.
+
+The binary starts with the SHA-256 digest of the sorted city codes concatenated as
+UTF-8. Each code in that order has two signed big-endian 16-bit integers holding
+latitude and longitude in hundredths of a degree. Two values of −32768 mark a
+missing position. The app checks the digest before pairing codes and positions.
+Regenerate both assets together when the set of city codes changes. NYS uses
+the adjacent grid point to its south to keep it distinct from TSS after rounding.
+
+For codes missing from the IATA column, [airport-aliases.csv](../tools/airport-aliases.csv)
+links historical, alternate and domestic codes to the OurAirports record ID. For
+example, KIV and RMO share one airfield. The name in the CSV is a review aid.
+Only the ID selects the coordinates. The generator stops if an ID disappears or
+an alias gets a direct IATA assignment. Check the new assignment and remove the
+obsolete alias before regenerating.
+
+To add an alias, compare the country, facility name, former codes and location
+against the Travelpayouts entry or other records for that specific airfield.
+Keywords can refer to unrelated locations. Avoid assigning the nearest airport
+or a city centre to an unmatched code. Leave ambiguous codes and surface
+transport stops without a flight distance.
+
 ## Refresh procedure
 
 Use Python 3.9 or later and curl from the repository root. Start from a clean checkout
@@ -16,7 +41,7 @@ changes or a new airport opens. A quarterly review is a reasonable default.
    ```sh
    snapshot=$(mktemp -d)
    python3 tools/update_airports.py "$snapshot" --download
-   open "$snapshot/review.csv"
+   open "$snapshot/review.csv" "$snapshot/coordinates.csv"
    ```
 
 2. Review added and changed labels, country conflicts, historical fallbacks and
@@ -34,7 +59,7 @@ changes or a new airport opens. A quarterly review is a reasonable default.
    python3 tools/update_airports.py
    python3 tools/update_airports.py "$snapshot"
    ./gradlew :app:assembleFullDebug :app:assembleFullRelease :app:lintFullDebug :app:lintKotlin
-   unzip -lv app/build/outputs/apk/full/release/app-full-release-unsigned.apk | grep airport-cities
+   unzip -lv app/build/outputs/apk/full/release/app-full-release-unsigned.apk | grep -E 'airport-(cities|coordinates)'
    ```
 
    The second preview should report zero additions and changes. The column named
