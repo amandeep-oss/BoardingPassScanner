@@ -87,23 +87,23 @@ data class FlightLogEntry(
             (bookingReference == null || other.bookingReference == null || bookingReference == other.bookingReference)
 
     companion object {
-        fun from(pass: IataCode): List<FlightLogEntry> {
-            val text = requireNotNull(pass.barcodeText)
-            return pass.flightSegments.mapIndexedNotNull { index, segment ->
-                val from = segment.fromCity?.trim()?.uppercase(Locale.US).orEmpty()
-                val to = segment.toCity?.trim()?.uppercase(Locale.US).orEmpty()
-                if (from.isEmpty() || to.isEmpty()) return@mapIndexedNotNull null
-                FlightLogEntry(
-                    id = UUID.randomUUID().toString(),
-                    from = from,
-                    to = to,
-                    carrier = segment.operatingCarrierDesignator.orEmpty().trim().uppercase(Locale.US),
-                    flightNumber = segment.flightNumber.trim().trimStart('0'),
-                    date = segment.flightDate ?: return@mapIndexedNotNull null,
-                    marketingCarrier = segment.marketingCarrier,
-                    barcode = SavedBarcode(text, index),
-                )
-            }
+        fun from(pass: IataCode) = ScannedFlight.pages(pass).mapNotNull { from(it) }
+
+        internal fun from(page: ScannedFlight): FlightLogEntry? {
+            val segment = page.segment
+            val from = segment.fromCity?.trim()?.uppercase(Locale.US).orEmpty()
+            val to = segment.toCity?.trim()?.uppercase(Locale.US).orEmpty()
+            if (from.isEmpty() || to.isEmpty()) return null
+            return FlightLogEntry(
+                id = UUID.randomUUID().toString(),
+                from = from,
+                to = to,
+                carrier = segment.operatingCarrierDesignator.orEmpty().trim().uppercase(Locale.US),
+                flightNumber = segment.flightNumber.trim().trimStart('0'),
+                date = page.date ?: return null,
+                marketingCarrier = segment.marketingCarrier,
+                barcode = SavedBarcode(requireNotNull(page.pass.barcodeText), page.index),
+            )
         }
     }
 }
