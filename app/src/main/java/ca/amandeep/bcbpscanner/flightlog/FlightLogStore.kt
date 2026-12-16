@@ -3,7 +3,6 @@ package ca.amandeep.bcbpscanner.flightlog
 import android.content.Context
 import android.util.AtomicFile
 import org.json.JSONArray
-import org.json.JSONObject
 import java.io.File
 import java.io.FileNotFoundException
 import java.time.LocalDate
@@ -57,6 +56,12 @@ internal class FlightLogStore(path: File, private val cipher: FlightLogCipher = 
         return saved
     }
 
+    // Commit exactly what the user reviewed, or ask them to preview again.
+    fun restore(plan: RestorePlan): List<FlightLogEntry> = update { current ->
+        check(current == plan.original)
+        plan.flights
+    }
+
     fun remove(id: String): List<FlightLogEntry> = update { flights ->
         flights.filterNot { it.id == id }
     }
@@ -90,56 +95,14 @@ internal class FlightLogStore(path: File, private val cipher: FlightLogCipher = 
         val data = JSONArray((if (legacy) bytes else cipher.decrypt(bytes)).decodeToString())
         val flights = List(data.length()) { index ->
             val item = data.getJSONObject(index)
-            val date = LocalDate.parse(item.getString("date"))
-            FlightLogEntry(
-                id = item.getString("id"),
-                from = item.getString("from"),
-                to = item.getString("to"),
-                carrier = item.getString("carrier"),
-                marketingCarrier = item.optString("marketingCarrier").takeIf { it.isNotBlank() },
-                barcode = if (item.has("barcode")) {
-                    require(!legacy)
-                    SavedBarcode(item.getString("barcode"), item.getInt("segmentIndex"))
-                } else {
-                    null
-                },
-                fallback = FlightDetails(
-                    passenger = item.optString("passenger").ifBlank { null },
-                    bookingReference = item.optString("bookingReference").ifBlank { null },
-                    securityIndicator = item.optString("securityIndicator").ifBlank { null },
-                    seat = item.optString("seat").ifBlank { null },
-                ),
-                flightNumber = item.getString("flightNumber"),
-                date = date,
-                scannedDate = LocalDate.parse(item.optString("scannedDate", date.toString())),
-            )
+            FlightLogJson.decode(item, legacy)
         }
         if (legacy) writeFile(flights)
         return flights
     }
 
     private fun writeFile(flights: List<FlightLogEntry>) {
-        val data = JSONArray()
-        for (flight in flights) {
-            data.put(
-                JSONObject()
-                    .put("id", flight.id)
-                    .put("from", flight.from)
-                    .put("to", flight.to)
-                    .put("carrier", flight.carrier)
-                    .put("marketingCarrier", flight.marketingCarrier)
-                    .put("barcode", flight.barcode?.text)
-                    .put("segmentIndex", flight.barcode?.segmentIndex)
-                    .put("passenger", flight.fallback.passenger)
-                    .put("bookingReference", flight.fallback.bookingReference)
-                    .put("securityIndicator", flight.fallback.securityIndicator)
-                    .put("flightNumber", flight.flightNumber)
-                    .put("date", flight.date.toString())
-                    .put("scannedDate", flight.scannedDate.toString())
-                    .put("seat", flight.fallback.seat),
-            )
-        }
-
+        val data = FlightLogJson.encode(flights)
         val encrypted = cipher.encrypt(data.toString().encodeToByteArray())
         val stream = file.startWrite()
         try {

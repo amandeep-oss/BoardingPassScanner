@@ -81,7 +81,7 @@ data class FlightLogEntry(
         return (date == scan.date || scannedDate == scan.date || correctedPass) && hasSameFlightDetails(scan)
     }
 
-    private fun hasSameFlightDetails(other: FlightLogEntry): Boolean =
+    internal fun hasSameFlightDetails(other: FlightLogEntry): Boolean =
         from == other.from &&
             to == other.to &&
             carrier == other.carrier &&
