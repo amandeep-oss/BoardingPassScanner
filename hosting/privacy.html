@@ -105,7 +105,7 @@
         <span>Boarding Pass Scanner</span>
       </div>
       <h1>Privacy Policy</h1>
-      <p class="date">Updated <time datetime="2026-12-15">December 15, 2026</time></p>
+      <p class="date">Updated <time datetime="2026-12-16">December 16, 2026</time></p>
     </div>
   </header>
 
@@ -134,8 +134,9 @@
 
       <section id="flight-log" aria-labelledby="flight-log-heading">
         <h2 id="flight-log-heading">Flight log</h2>
-        <p>When you scan or import a supported boarding pass, the app automatically saves the route, airline codes, flight number, flight date and seat when available. It also saves the passenger name, booking reference and TSA PreCheck or SSSS indicator when present. The log keeps the original flight date if you correct the year. It excludes frequent flyer numbers.</p>
-        <p>The app estimates distance on your device using airport coordinates. The flight log stays in private app storage on this device. Android backup excludes the log.</p>
+        <p>When you scan or import a supported pass, the app automatically saves the full text of its barcode for each flight it can add to your log. The barcode can contain your name, booking reference, seat, frequent flyer number, check-in sequence, TSA PreCheck or SSSS indicator, and other information supplied by the airline, even if the app does not display it.</p>
+        <p>The app also keeps a summary of each flight, including the route, airlines, flight number, dates and which segment of the pass it represents. Correcting the year leaves the original flight date and barcode intact. The app reads the saved barcode locally to show flight details and estimates distance using airport coordinates on your device.</p>
+        <p>The app encrypts the flight log in private storage with a key held in Android Keystore. Android backup excludes the log. Earlier versions stored individual fields without the full barcode. The app encrypts those entries when it first reads them after the update. Rescanning a matching pass adds its barcode and can fill in missing details.</p>
       </section>
 
       <section id="posters" aria-labelledby="posters-heading">
@@ -157,7 +158,8 @@
 
       <section id="deletion" aria-labelledby="deletion-heading">
         <h2 id="deletion-heading">Retention and deletion</h2>
-        <p>Flights stay on your device until you remove them. To delete one, open it in Flight log and choose Remove flight. To delete all saved flights and temporary files, clear the app’s storage in Android settings or uninstall the app. Your original photos stay in your gallery.</p>
+        <p>Flights stay on your device until you remove them. To delete one, open it in Flight log and choose Remove flight. If one barcode covers several flights, each saved flight keeps the complete barcode, including details of the other flights. Remove every flight saved from that pass to delete all copies from the log.</p>
+        <p>To delete all saved flights and temporary files, clear the app’s storage in Android settings or uninstall the app. Your original photos stay in your gallery.</p>
         <p>To ask about information I hold or request deletion, email <a href="mailto:me@amandeep.ca">me@amandeep.ca</a>.</p>
       </section>
     </article>
