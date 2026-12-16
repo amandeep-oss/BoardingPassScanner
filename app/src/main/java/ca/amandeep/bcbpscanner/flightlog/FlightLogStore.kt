@@ -15,28 +15,46 @@ internal class FlightLogStore(path: File, private val cipher: FlightLogCipher = 
 
     fun read(): List<FlightLogEntry> = synchronized(fileLock) { readFile() }
 
-    fun save(entries: List<FlightLogEntry>): List<FlightLogEntry> = update { flights ->
-        flights.toMutableList().apply {
-            for (entry in entries) {
-                val index = indexOfFirst { it.matchesScannedFlight(entry) }
-                if (index < 0) {
-                    add(entry)
-                } else {
-                    // Rescans can enrich an older entry without undoing a year correction.
-                    val old = this[index]
-                    this[index] = old.copy(
-                        marketingCarrier = entry.marketingCarrier ?: old.marketingCarrier,
-                        barcode = entry.barcode,
-                        // Retain only details missing from this scan.
-                        fallback = FlightDetails(
-                            passenger = old.passenger.takeIf { entry.passenger == null },
-                            bookingReference = old.bookingReference.takeIf { entry.bookingReference == null },
-                            seat = old.seat.takeIf { entry.seat == null },
-                        ),
-                    )
-                }
-            }
+    fun save(entries: List<FlightLogEntry>): List<FlightLogEntry> = saveBatch(entries).flights
+
+    data class BatchResult(
+        val flights: List<FlightLogEntry>,
+        val resolved: List<FlightLogEntry>,
+        val added: Int,
+    )
+
+    // Resolve each input in order and write the encrypted log at most once.
+    fun saveBatch(entries: List<FlightLogEntry>): BatchResult {
+        val resolved = mutableListOf<FlightLogEntry>()
+        var added = 0
+        val flights = update { original ->
+            val updated = original.toMutableList()
+            entries.forEach { resolved.add(updated.merge(it)) }
+            added = updated.size - original.size
+            updated
         }
+        return BatchResult(flights, resolved, added)
+    }
+
+    private fun MutableList<FlightLogEntry>.merge(entry: FlightLogEntry): FlightLogEntry {
+        val index = indexOfFirst { it.matchesScannedFlight(entry) }
+        if (index < 0) {
+            add(entry)
+            return entry
+        }
+        // Rescans can enrich an older entry without undoing a year correction.
+        val old = this[index]
+        val saved = old.copy(
+            marketingCarrier = entry.marketingCarrier ?: old.marketingCarrier,
+            barcode = entry.barcode,
+            fallback = FlightDetails(
+                passenger = old.passenger.takeIf { entry.passenger == null },
+                bookingReference = old.bookingReference.takeIf { entry.bookingReference == null },
+                seat = old.seat.takeIf { entry.seat == null },
+            ),
+        )
+        this[index] = saved
+        return saved
     }
 
     fun remove(id: String): List<FlightLogEntry> = update { flights ->

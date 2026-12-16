@@ -1,15 +1,20 @@
 package ca.amandeep.bcbpscanner
 
+import ca.amandeep.bcbpscanner.flightlog.FlightLogStore
 import ca.amandeep.bcbpscanner.flightlog.ScannedFlight
 import ca.amandeep.bcbpscanner.flightlog.inferFlightDate
 import com.ncredinburgh.iata.Parser
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.TemporaryFolder
 import java.time.LocalDate
 
 class BatchImportTest {
+    @get:Rule val folder = TemporaryFolder()
     private val first = "M1BATCH/AVERY         EZZA111 LAXJFKAA 00451001Y010A0042 100"
+    private val multi = "M2BATCH/BLAIR         EZZB222 SFOCDGAF 00083060Y018A0042 100ZZB222 CDGLHRAF 01006061Y004C0001 100"
 
     @Test
     fun screenshotNamesAndCalendarBoundaries() {
@@ -33,5 +38,40 @@ class BatchImportTest {
         assertEquals(LocalDate.of(2023, 1, 1), ScannedFlight.pages(issued, downloaded).single().date)
         assertEquals(LocalDate.of(2027, 1, 1), inferFlightDate(1, downloaded, "2140"))
         assertEquals(LocalDate.of(2027, 1, 1), inferFlightDate(1, downloaded, "0000"))
+    }
+
+    @Test
+    fun duplicatesAndCorrectionsSurviveMixedBatchAndRestart() {
+        val file = folder.newFile().apply { writeText("[]") }
+        val store = FlightLogStore(file)
+        val one = ScannedFlight.pages(Parser().parse(first), LocalDate.of(2022, 12, 31))
+        val two = ScannedFlight.pages(Parser().parse(multi), LocalDate.of(2024, 2, 29))
+        val undated = ScannedFlight.pages(Parser().parse(first.replace("001Y", "000Y")), LocalDate.now())
+        val result = store.importPages(one + two + one + undated)
+        assertEquals(3, result.added)
+        assertEquals(4, result.matched)
+        assertEquals(4, result.pages.size)
+        assertNull(result.pages.last().date)
+        assertEquals(listOf("2023-01-01", "2024-02-29", "2024-03-01"), result.flights.map { it.date.toString() })
+        assertEquals(listOf("BATCH/AVERY", "BATCH/BLAIR", "BATCH/BLAIR"), result.flights.map { it.passenger })
+        val corrected = LocalDate.of(2020, 1, 1)
+        store.changeDate(result.flights.first().id, corrected)
+        val repeat = FlightLogStore(file).importPages(one + two + one.single().copy(date = LocalDate.of(2027, 1, 1)))
+        assertEquals(0, repeat.added)
+        assertEquals(3, repeat.pages.size)
+        assertEquals(corrected, repeat.pages.first().date)
+        assertEquals(corrected, FlightLogStore(file).read().first().date)
+    }
+
+    @Test
+    fun latestSeatIsShownAndSavedInOriginalOrder() {
+        val file = folder.newFile().apply { writeText("[]") }
+        val pages = listOf(first, multi, first.replace("010A", "012C")).flatMap {
+            ScannedFlight.pages(Parser().parse(it), LocalDate.of(2024, 1, 1))
+        }
+        val result = FlightLogStore(file).importPages(pages)
+        assertEquals(3, result.pages.size)
+        assertEquals("012C", result.pages.first().segment.seatNumber)
+        assertEquals("12C", FlightLogStore(file).read().first().seat)
     }
 }

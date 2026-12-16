@@ -75,8 +75,11 @@ data class FlightLogEntry(
     fun isSameFlightAs(other: FlightLogEntry): Boolean =
         date == other.date && hasSameFlightDetails(other)
 
-    fun matchesScannedFlight(scan: FlightLogEntry): Boolean =
-        (date == scan.date || scannedDate == scan.date) && hasSameFlightDetails(scan)
+    fun matchesScannedFlight(scan: FlightLogEntry): Boolean {
+        // A corrected flight can be reimported through a different photo provider.
+        val correctedPass = date != scannedDate && barcode != null && barcode == scan.barcode
+        return (date == scan.date || scannedDate == scan.date || correctedPass) && hasSameFlightDetails(scan)
+    }
 
     private fun hasSameFlightDetails(other: FlightLogEntry): Boolean =
         from == other.from &&
