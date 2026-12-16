@@ -107,7 +107,7 @@ public final class Parser {
     public IataCode parse(CharSequence s) throws ParseException {
         Builder builder = new Builder();
         parse(s, builder);
-        return builder.getIataCode();
+        return builder.getIataCode(s.toString());
     }
 
     void parse(CharSequence s, Builder builder) throws ParseException {
@@ -249,8 +249,8 @@ public final class Parser {
             this.flightSegmentBuilder = new FlightSegment.Builder();
         }
 
-        public IataCode getIataCode() {
-            return iataCodeBuilder.build();
+        public IataCode getIataCode(String barcodeText) {
+            return iataCodeBuilder.build(barcodeText);
         }
 
         public void onEndFlightSegment() {

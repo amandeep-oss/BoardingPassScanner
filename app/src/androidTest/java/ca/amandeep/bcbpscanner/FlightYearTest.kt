@@ -15,7 +15,6 @@ class FlightYearTest {
         carrier = "BA",
         flightNumber = "100",
         date = LocalDate.of(2025, 4, 10),
-        seat = null,
     )
 
     @Test

@@ -218,6 +218,7 @@ class BarcodeScanTest {
                                 assertTrue(code.passengerName in listOf("MORGAN/ALEX MR", "TAYLOR/ALEX MR"))
                             } else {
                                 assertEquals(label, "MORGAN/ALEX MR", code.passengerName)
+                                assertEquals(label, pass, code.barcodeText)
                             }
                         } else {
                             // Degraded inputs are measured, but not all have enough signal to recover.

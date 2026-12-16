@@ -28,6 +28,7 @@ import java.util.regex.Pattern
 data class IataCode private constructor(
     val elements: Map<Element, CharSequence>,
     val flightSegments: List<FlightSegment>,
+    internal val barcodeText: String?,
 ) {
     val formatCode: FormatCode
         get() = FormatCode.parse(getValue(Element.FORMAT_CODE))
@@ -82,6 +83,8 @@ data class IataCode private constructor(
 
     private fun getValue(e: Element): String? = elements[e]?.toString()
 
+    override fun toString(): String = "IataCode(segments=${flightSegments.size})"
+
     override fun equals(other: Any?): Boolean = when {
         this === other -> true
         other !is IataCode -> false
@@ -107,7 +110,7 @@ data class IataCode private constructor(
             return this
         }
 
-        fun build(): IataCode = IataCode(elements, flightSegments)
+        fun build(barcodeText: String? = null): IataCode = IataCode(elements, flightSegments, barcodeText)
 
         companion object {
             private const val MAX_NO_OF_SEGMENTS = 4

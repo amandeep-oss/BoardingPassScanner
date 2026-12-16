@@ -1,6 +1,7 @@
 package ca.amandeep.bcbpscanner
 
 import androidx.test.platform.app.InstrumentationRegistry
+import ca.amandeep.bcbpscanner.flightlog.FlightLogCipher
 import ca.amandeep.bcbpscanner.flightlog.FlightLogEntry
 import ca.amandeep.bcbpscanner.flightlog.FlightLogStore
 import ca.amandeep.bcbpscanner.ui.boardingpass.AirportToNameMap
@@ -8,6 +9,7 @@ import com.ncredinburgh.iata.Parser
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
+import org.json.JSONArray
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -20,10 +22,9 @@ import java.time.LocalDate
 class FlightDetailsTest {
     @get:Rule val folder = TemporaryFolder()
 
-    private fun scan(): FlightLogEntry {
-        val code = Parser().parse("M1LAURENT/SOFIA       EZZDEMO JFKCDGAF 00007346J004A0042 118>6001200000000000003 DL ")
-        return requireNotNull(FlightLogEntry.from(code.flightSegments.single(), code.passengerName))
-    }
+    private val raw = "M1LAURENT/SOFIA       EZZDEMO JFKCDGAF 00007346J004A0042 118>6001200000000000003 DL "
+
+    private fun scan(text: String = raw) = FlightLogEntry.from(Parser().parse(text)).single()
 
     @Test
     fun savesDetailsAndKeepsTravelersSeparate() {
@@ -35,11 +36,16 @@ class FlightDetailsTest {
         assertEquals("ZZDEMO", first.bookingReference)
         assertEquals("3", first.securityIndicator)
         assertEquals("DL", first.marketingCarrier)
-        val second = first.copy(id = "second", passenger = "MORGAN/ALEX", seat = "6C", securityIndicator = "1")
+        val second = scan(raw.replace("LAURENT/SOFIA", "MORGAN/ALEX  ").replace("004A", "006C").replace("3 DL", "1 DL"))
         store.save(listOf(first, second, first))
         assertEquals(listOf(first, second), FlightLogStore(file).read())
-        assertFalse(file.readText().contains("0000000000000"))
-        assertFalse(file.readText().contains("cabinCode"))
+        assertFalse(file.readText().contains("LAURENT"))
+        assertFalse(file.readText().contains("ZZDEMO"))
+        val record = JSONArray(FlightLogCipher().decrypt(file.readBytes()).decodeToString()).getJSONObject(0)
+        assertEquals(raw, record.getString("barcode"))
+        for (field in listOf("seat", "passenger", "bookingReference", "securityIndicator")) {
+            assertFalse(record.has(field))
+        }
         store.remove(first.id)
         assertEquals(listOf(second), store.read())
     }
@@ -53,10 +59,57 @@ class FlightDetailsTest {
         )
         val store = FlightLogStore(file)
         assertNull(store.read().single().passenger)
+        assertTrue(file.readText().startsWith("BPS1"))
+        assertNull(FlightLogStore(file).read().single().barcode)
         val corrected = LocalDate.of(2020, 12, 11)
         store.changeDate("old", corrected)
         store.save(listOf(first))
         assertEquals(first.copy(id = "old", date = corrected), store.read().single())
+    }
+
+    @Test
+    fun keepsExactPayloadAndCorrectSegmentAfterReopeningAndDeleting() {
+        val text = raw.replaceFirst("M1", "M2") + "ABCDEF CDGLHRAF 00012347Y012B0008 100^1A03XYZ  "
+        val legs = FlightLogEntry.from(Parser().parse(text))
+        val file = folder.newFile().apply { writeText("[]") }
+        FlightLogStore(file).save(legs)
+        val saved = FlightLogStore(file).read()
+        assertEquals(listOf(0, 1), saved.map { it.barcode?.segmentIndex })
+        assertEquals(listOf("4A", "12B"), saved.map { it.seat })
+        assertEquals(listOf("ZZDEMO", "ABCDEF"), saved.map { it.bookingReference })
+        assertEquals("3", saved.first().securityIndicator)
+        assertEquals("LAURENT/SOFIA", saved.last().passenger)
+        FlightLogStore(file).remove(saved.first().id)
+        val remaining = FlightLogStore(file).read().single()
+        assertEquals("12B", remaining.seat)
+        assertEquals(text, remaining.barcode?.text)
+        FlightLogStore(file).remove(remaining.id)
+        assertEquals("[]", FlightLogCipher().decrypt(file.readBytes()).decodeToString())
+    }
+
+    @Test
+    fun encryptsOldDetailsAndRejectsTamperingWithoutReplacingTheLog() {
+        val file = folder.newFile()
+        val legacy = """
+            [{"id":"old","from":"JFK","to":"CDG","carrier":"AF","flightNumber":"7","date":"2025-12-12",
+            "passenger":"LAURENT/SOFIA","seat":"5A","bookingReference":"ZZDEMO","securityIndicator":"1"}]
+        """.trimIndent()
+        file.writeText(legacy)
+        val store = FlightLogStore(file)
+        val entry = store.read().single()
+        assertEquals("LAURENT/SOFIA", entry.passenger)
+        val original = file.readBytes()
+        assertFalse(original.decodeToString().contains("LAURENT"))
+        assertEquals(entry, FlightLogStore(file).read().single())
+        store.changeDate("old", LocalDate.of(2024, 12, 12))
+        val damaged = file.readBytes()
+        assertFalse(original.copyOfRange(4, 16).contentEquals(damaged.copyOfRange(4, 16)))
+        damaged[damaged.lastIndex] = (damaged.last().toInt() xor 1).toByte()
+        file.writeBytes(damaged)
+        assertTrue(runCatching { store.remove("old") }.isFailure)
+        assertTrue(damaged.contentEquals(file.readBytes()))
+        file.writeBytes(original)
+        assertEquals(entry, store.read().single())
     }
 
     @Test
