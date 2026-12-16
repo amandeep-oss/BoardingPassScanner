@@ -33,7 +33,7 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
-import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -65,6 +65,7 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
@@ -79,6 +80,7 @@ import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import ca.amandeep.bcbpscanner.R
@@ -336,8 +338,8 @@ private fun SharedTransitionScope.FlightList(
                             Spacer(Modifier.weight(1f).height(1.dp).background(accent.copy(alpha = .65f)))
                         }
                     }
-                    itemsIndexed(entries, key = { _, flight -> flight.id }) { index, flight ->
-                        FlightLogTicket(flight, index > 0, index < entries.lastIndex, flight.id == expandedId) {
+                    items(entries, key = { it.id }) { flight ->
+                        FlightLogTicket(flight, flight.id == expandedId) {
                             onOpen(flight)
                         }
                     }
@@ -350,51 +352,24 @@ private fun SharedTransitionScope.FlightList(
 @Composable
 private fun SharedTransitionScope.FlightLogTicket(
     flight: FlightLogEntry,
-    connectAbove: Boolean,
-    connectBelow: Boolean,
     expanded: Boolean,
     onClick: () -> Unit,
 ) {
-    val secondary = colorResource(R.color.boarding_pass_secondary)
-    val accent = colorResource(R.color.flight_log_rail)
-    val compact = LocalDensity.current.fontScale > 1.25f
-    Row(
-        modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Column(
-            modifier = Modifier.width(if (compact) 58.dp else 44.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
+    // Keep the list anchored while the whole ticket moves into the overlay.
+    var height by remember { mutableIntStateOf(0) }
+    Box(Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
+        if (expanded) Spacer(Modifier.height(with(LocalDensity.current) { height.toDp() }))
+        AnimatedVisibility(
+            visible = !expanded,
+            enter = fadeIn(tween(EXPANSION_DURATION)),
+            exit = fadeOut(tween(EXPANSION_DURATION)),
         ) {
-            Text(flight.date.dayOfMonth.toString(), fontSize = 23.sp, fontWeight = FontWeight.Bold)
-            Text(flight.date.format(DateTimeFormatter.ofPattern("EEE")), style = MaterialTheme.typography.bodyMedium)
-        }
-        Box(
-            Modifier.width(26.dp).drawBehind {
-                val x = 10.dp.toPx()
-                val node = Offset(x, center.y)
-                if (connectAbove) drawLine(accent, Offset(x, 0f), node, 1.dp.toPx())
-                if (connectBelow) drawLine(accent, node, Offset(x, size.height), 1.dp.toPx())
-                drawCircle(accent, 4.dp.toPx(), node)
-            }.fillMaxHeight(),
-        )
-        // Preserve the date rail and list position while the ticket is in the overlay.
-        var height by remember { mutableIntStateOf(0) }
-        Box(Modifier.weight(1f).padding(vertical = 6.dp)) {
-            if (expanded) Spacer(Modifier.height(with(LocalDensity.current) { height.toDp() }))
-            androidx.compose.animation.AnimatedVisibility(
-                visible = !expanded,
-                enter = fadeIn(tween(EXPANSION_DURATION)),
-                exit = fadeOut(tween(EXPANSION_DURATION)),
-            ) {
-                FlightStub(
-                    flight,
-                    compact,
-                    onClick,
-                    TicketTransition(flight.id, this@FlightLogTicket, this),
-                    Modifier.onSizeChanged { height = it.height },
-                )
-            }
+            FlightStub(
+                flight,
+                onClick,
+                TicketTransition(flight.id, this@FlightLogTicket, this),
+                Modifier.onSizeChanged { height = it.height },
+            )
         }
     }
 }
@@ -402,13 +377,13 @@ private fun SharedTransitionScope.FlightLogTicket(
 @Composable
 private fun FlightStub(
     flight: FlightLogEntry,
-    compact: Boolean,
     onClick: () -> Unit,
     motion: TicketTransition,
     modifier: Modifier = Modifier,
 ) {
     val secondary = colorResource(R.color.boarding_pass_secondary)
     val sheet = colorResource(R.color.boarding_pass_sheet)
+    val compact = LocalDensity.current.fontScale > 1.25f
     val route = stringResource(R.string.flight_log_route, flight.from, flight.to)
     Surface(
         onClick = onClick,
@@ -421,60 +396,93 @@ private fun FlightStub(
         color = colorResource(R.color.boarding_pass_ticket),
         contentColor = colorResource(R.color.boarding_pass_ink),
     ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 14.dp, vertical = 11.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            val logo = flightLogIcon(flight.logoCarrier)
-            Box(
-                modifier = Modifier.size(44.dp).ticketPart(motion, TicketPart.Logo)
-                    .background(colorResource(R.color.boarding_pass_brand_strip), RoundedCornerShape(10.dp)),
-                contentAlignment = Alignment.Center,
+        Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min)) {
+            DateStub(flight.date, motion, compact)
+            Row(
+                modifier = Modifier.fillMaxHeight().padding(start = 18.dp, end = 14.dp, top = 11.dp, bottom = 11.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                if (logo != null) {
-                    Image(painterResource(logo), contentDescription = null, modifier = Modifier.size(34.dp))
-                } else {
-                    Icon(
-                        painterResource(R.drawable.ic_plane),
-                        contentDescription = null,
-                        tint = colorResource(R.color.boarding_pass_brand_ink),
-                    )
-                }
-            }
-            Column(Modifier.weight(1f)) {
-                FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(5.dp),
-                    verticalArrangement = Arrangement.Center,
-                    modifier = Modifier.clearAndSetSemantics {
-                        contentDescription = route
-                    },
+                val logo = flightLogIcon(flight.logoCarrier)
+                Box(
+                    modifier = Modifier.size(44.dp).ticketPart(motion, TicketPart.Logo)
+                        .background(colorResource(R.color.boarding_pass_brand_strip), RoundedCornerShape(10.dp)),
+                    contentAlignment = Alignment.Center,
                 ) {
-                    Text(flight.from, Modifier.ticketPart(motion, TicketPart.From), fontSize = 19.sp, fontWeight = FontWeight.Bold)
+                    if (logo != null) {
+                        Image(painterResource(logo), contentDescription = null, modifier = Modifier.size(34.dp))
+                    } else {
+                        Icon(
+                            painterResource(R.drawable.ic_plane),
+                            contentDescription = null,
+                            tint = colorResource(R.color.boarding_pass_brand_ink),
+                        )
+                    }
+                }
+                Column(Modifier.weight(1f)) {
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(5.dp),
+                        verticalArrangement = Arrangement.Center,
+                        modifier = Modifier.clearAndSetSemantics {
+                            contentDescription = route
+                        },
+                    ) {
+                        Text(flight.from, Modifier.ticketPart(motion, TicketPart.From), fontSize = 19.sp, fontWeight = FontWeight.Bold)
+                        Icon(
+                            painterResource(R.drawable.ic_plane),
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp).ticketPart(motion, TicketPart.Plane).align(Alignment.CenterVertically),
+                        )
+                        Text(flight.to, Modifier.ticketPart(motion, TicketPart.To), fontSize = 19.sp, fontWeight = FontWeight.Bold)
+                    }
+                    if (flight.flightLabel.isNotBlank()) {
+                        Text(
+                            flight.flightLabel,
+                            Modifier.ticketPart(motion, TicketPart.Flight),
+                            color = secondary,
+                            style = MaterialTheme.typography.bodyLarge,
+                        )
+                    }
+                }
+                if (!compact) {
                     Icon(
-                        painterResource(R.drawable.ic_plane),
+                        Icons.AutoMirrored.Filled.KeyboardArrowRight,
                         contentDescription = null,
-                        modifier = Modifier.size(18.dp).ticketPart(motion, TicketPart.Plane).align(Alignment.CenterVertically),
-                    )
-                    Text(flight.to, Modifier.ticketPart(motion, TicketPart.To), fontSize = 19.sp, fontWeight = FontWeight.Bold)
-                }
-                if (flight.flightLabel.isNotBlank()) {
-                    Text(
-                        flight.flightLabel,
-                        Modifier.ticketPart(motion, TicketPart.Flight),
-                        color = secondary,
-                        style = MaterialTheme.typography.bodyLarge,
+                        tint = secondary,
+                        modifier = Modifier.size(20.dp).ticketDetail(motion),
                     )
                 }
-            }
-            if (!compact) {
-                Icon(
-                    Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                    contentDescription = null,
-                    tint = secondary,
-                    modifier = Modifier.size(20.dp).ticketDetail(motion),
-                )
             }
         }
+    }
+}
+
+@Composable
+private fun DateStub(date: LocalDate, motion: TicketTransition, compact: Boolean) {
+    val accent = colorResource(R.color.flight_log_rail)
+    val sheet = colorResource(R.color.boarding_pass_sheet)
+    Column(
+        modifier = Modifier.width(if (compact) 76.dp else 64.dp)
+            .fillMaxHeight()
+            .ticketDetail(motion)
+            .background(accent.copy(alpha = 0.10f))
+            .drawBehind {
+                val x = if (layoutDirection == LayoutDirection.Ltr) size.width else 0f
+                val notch = 6.dp.toPx()
+                drawLine(
+                    color = accent.copy(alpha = 0.65f),
+                    start = Offset(x, notch),
+                    end = Offset(x, size.height - notch),
+                    strokeWidth = 1.dp.toPx(),
+                    pathEffect = PathEffect.dashPathEffect(floatArrayOf(4.dp.toPx(), 3.dp.toPx())),
+                )
+                drawCircle(sheet, notch, Offset(x, 0f))
+                drawCircle(sheet, notch, Offset(x, size.height))
+            }.padding(vertical = 6.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
+    ) {
+        Text(date.dayOfMonth.toString(), fontSize = 23.sp, fontWeight = FontWeight.Bold)
+        Text(date.format(DateTimeFormatter.ofPattern("EEE")), style = MaterialTheme.typography.bodyMedium)
     }
 }
