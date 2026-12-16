@@ -26,6 +26,9 @@ data class FlightLogEntry(
     val seat: String?,
     val scannedDate: LocalDate = date,
     val marketingCarrier: String? = null,
+    val passenger: String? = null,
+    val bookingReference: String? = null,
+    val securityIndicator: String? = null,
 ) {
     fun dateInYear(year: Int): LocalDate = LocalDate.ofYearDay(year, scannedDate.dayOfYear)
 
@@ -45,10 +48,12 @@ data class FlightLogEntry(
         from == other.from &&
             to == other.to &&
             carrier == other.carrier &&
-            flightNumber == other.flightNumber
+            flightNumber == other.flightNumber &&
+            (passenger == null || other.passenger == null || passenger.equals(other.passenger, ignoreCase = true)) &&
+            (bookingReference == null || other.bookingReference == null || bookingReference == other.bookingReference)
 
     companion object {
-        fun from(segment: FlightSegment): FlightLogEntry? {
+        fun from(segment: FlightSegment, passenger: String): FlightLogEntry? {
             val from = segment.fromCity?.trim()?.uppercase(Locale.US)?.takeIf { it.isNotEmpty() } ?: return null
             val to = segment.toCity?.trim()?.uppercase(Locale.US)?.takeIf { it.isNotEmpty() } ?: return null
             val date = segment.flightDate ?: return null
@@ -61,6 +66,9 @@ data class FlightLogEntry(
                 flightNumber = segment.flightNumber.trim().trimStart('0'),
                 date = date,
                 marketingCarrier = segment.marketingCarrier,
+                passenger = passenger.trim().ifEmpty { null },
+                bookingReference = segment.pNR?.uppercase(Locale.ROOT)?.ifBlank { null },
+                securityIndicator = segment.selecteeIndicator?.trim()?.takeIf { it == "1" || it == "3" },
                 seat = segment.seatNumber?.trim()?.trimStart('0')?.takeIf { it.isNotEmpty() },
             )
         }

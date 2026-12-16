@@ -8,8 +8,10 @@ import java.io.File
 import java.io.FileNotFoundException
 import java.time.LocalDate
 
-internal class FlightLogStore(context: Context) {
-    private val file = AtomicFile(File(context.noBackupFilesDir, "flight-log.json"))
+internal class FlightLogStore(path: File) {
+    constructor(context: Context) : this(File(context.noBackupFilesDir, "flight-log.json"))
+
+    private val file = AtomicFile(path)
 
     fun read(): List<FlightLogEntry> = synchronized(fileLock) { readFile() }
 
@@ -19,8 +21,16 @@ internal class FlightLogStore(context: Context) {
                 val index = indexOfFirst { it.matchesScannedFlight(entry) }
                 if (index < 0) {
                     add(entry)
-                } else if (entry.marketingCarrier != null) {
-                    this[index] = this[index].copy(marketingCarrier = entry.marketingCarrier)
+                } else {
+                    // Rescans can enrich an older entry without undoing a year correction.
+                    val old = this[index]
+                    this[index] = old.copy(
+                        marketingCarrier = entry.marketingCarrier ?: old.marketingCarrier,
+                        passenger = entry.passenger ?: old.passenger,
+                        bookingReference = entry.bookingReference ?: old.bookingReference,
+                        securityIndicator = entry.securityIndicator,
+                        seat = entry.seat ?: old.seat,
+                    )
                 }
             }
         }
@@ -63,6 +73,9 @@ internal class FlightLogStore(context: Context) {
                 to = item.getString("to"),
                 carrier = item.getString("carrier"),
                 marketingCarrier = item.optString("marketingCarrier").takeIf { it.isNotBlank() },
+                passenger = item.optString("passenger").takeIf { it.isNotBlank() },
+                bookingReference = item.optString("bookingReference").takeIf { it.isNotBlank() },
+                securityIndicator = item.optString("securityIndicator").takeIf { it.isNotBlank() },
                 flightNumber = item.getString("flightNumber"),
                 date = date,
                 seat = item.optString("seat").takeIf { it.isNotEmpty() },
@@ -81,6 +94,9 @@ internal class FlightLogStore(context: Context) {
                     .put("to", flight.to)
                     .put("carrier", flight.carrier)
                     .put("marketingCarrier", flight.marketingCarrier)
+                    .put("passenger", flight.passenger)
+                    .put("bookingReference", flight.bookingReference)
+                    .put("securityIndicator", flight.securityIndicator)
                     .put("flightNumber", flight.flightNumber)
                     .put("date", flight.date.toString())
                     .put("scannedDate", flight.scannedDate.toString())

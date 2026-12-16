@@ -160,7 +160,7 @@ class ScanningViewModel(application: Application) : AndroidViewModel(application
         barcode.flightSegments.firstOrNull()?.toCity?.let {
             PosterStore.get(getApplication()).request(it.trim().uppercase())
         }
-        val flights = barcode.flightSegments.mapNotNull(FlightLogEntry::from)
+        val flights = barcode.flightSegments.mapNotNull { FlightLogEntry.from(it, barcode.passengerName) }
         if (flights.isNotEmpty()) {
             updateFlightLog { flightLog.save(flights) }
         }
