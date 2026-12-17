@@ -47,6 +47,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ca.amandeep.bcbpscanner.R
+import ca.amandeep.bcbpscanner.flightlog.drive.DriveHistory
+import ca.amandeep.bcbpscanner.flightlog.drive.DrivePanel
 import ca.amandeep.bcbpscanner.ui.boardingpass.TicketPerforation
 import java.time.LocalDate
 
@@ -111,6 +113,7 @@ internal fun BackupScreen(transfer: FlightLogTransfer, count: Int, onBack: () ->
                     }
                 }
             }
+            DrivePanel(transfer, count)
         }
     }
 
@@ -136,6 +139,7 @@ internal fun BackupScreen(transfer: FlightLogTransfer, count: Int, onBack: () ->
     }
     when (val current = state) {
         TransferState.Idle -> Unit
+        is TransferState.History -> DriveHistory(transfer, current.snapshots)
         is TransferState.Busy -> AlertDialog(
             onDismissRequest = {},
             icon = { CircularProgressIndicator() },

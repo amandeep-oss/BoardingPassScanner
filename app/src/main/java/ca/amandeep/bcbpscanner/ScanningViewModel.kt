@@ -34,7 +34,7 @@ class ScanningViewModel(application: Application) : AndroidViewModel(application
     val savedFlights = MutableStateFlow<List<FlightLogEntry>>(emptyList())
     val flightLogError = MutableStateFlow<Int?>(null)
 
-    internal val transfer = FlightLogTransfer(application.contentResolver, viewModelScope, flightLog, flightLogMutex) {
+    internal val transfer = FlightLogTransfer(application, viewModelScope, flightLog, flightLogMutex) {
         savedFlights.value = it
     }
 

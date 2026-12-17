@@ -95,4 +95,33 @@
     <string name="backup_write_error">Could not export the flight log. Check the destination and available space.</string>
     <string name="backup_read_error">Could not read this backup. Choose a valid Boarding Pass Scanner JSON file. Your flight log is unchanged.</string>
     <string name="backup_restore_error">Could not apply this import. Reopen the backup to review the latest changes.</string>
+    <string name="drive_title">Google Drive</string>
+    <string name="drive_description">Keep up to five encrypted backups in your Google account. The recovery keys are stored separately in the same account.</string>
+    <string name="drive_connect">Connect Google Drive</string>
+    <string name="drive_reconnect">Reconnect</string>
+    <string name="drive_disconnect">Disconnect</string>
+    <string name="drive_disconnect_detail">Stop automatic backups on this device? Existing backups will stay in Google Drive.</string>
+    <string name="drive_auto">Automatic backup</string>
+    <string name="drive_auto_detail">Save after changes when online. An empty log never replaces a backup.</string>
+    <string name="drive_pending">Backup pending</string>
+    <string name="drive_failed">Backup paused. Check your connection or reconnect.</string>
+    <string name="drive_never">No backups yet</string>
+    <string name="drive_last">Last backup · %1$s</string>
+    <string name="drive_now">Back up now</string>
+    <string name="drive_manage">Manage backups</string>
+    <string name="drive_busy">Contacting Google Drive…</string>
+    <string name="drive_saved">Backup verified in Google Drive.</string>
+    <string name="drive_auth_error">Could not connect. Check your Google account and grant access to this app’s private Drive data.</string>
+    <string name="drive_reauth">Google Drive needs permission. Reconnect your account.</string>
+    <string name="drive_error">Could not complete this Google Drive operation. Check your connection and try again.</string>
+    <string name="drive_restore_error">Could not download or verify this backup. Your local log is unchanged.</string>
+    <string name="drive_restore">Restore</string>
+    <string name="drive_delete">Delete</string>
+    <string name="drive_delete_title">Delete this backup?</string>
+    <string name="drive_delete_detail">Permanently remove the %1$s backup and its recovery key from Google Drive? Your local flights will stay on this device.</string>
+    <string name="drive_deleted">Backup deleted from Google Drive.</string>
+    <plurals name="drive_flights">
+        <item quantity="one">%1$d flight</item>
+        <item quantity="other">%1$d flights</item>
+    </plurals>
 </resources>
