@@ -2,13 +2,14 @@ package ca.amandeep.bcbpscanner.flightlog
 
 import android.content.Context
 import android.util.AtomicFile
+import ca.amandeep.bcbpscanner.flightlog.drive.DriveBackup
 import org.json.JSONArray
 import java.io.File
 import java.io.FileNotFoundException
 import java.time.LocalDate
 
-internal class FlightLogStore(path: File, private val cipher: FlightLogCipher = FlightLogCipher()) {
-    constructor(context: Context) : this(File(context.noBackupFilesDir, "flight-log.json"))
+internal class FlightLogStore(path: File, private val cipher: FlightLogCipher = FlightLogCipher(), private val onChange: () -> Unit = {}) {
+    constructor(context: Context) : this(File(context.noBackupFilesDir, "flight-log.json"), onChange = { DriveBackup(context).changed() })
 
     private val file = AtomicFile(path)
 
@@ -79,7 +80,15 @@ internal class FlightLogStore(path: File, private val cipher: FlightLogCipher = 
         synchronized(fileLock) {
             val original = readFile()
             val updated = change(original)
-            if (original != updated) writeFile(updated)
+            if (original != updated) {
+                writeFile(updated)
+                // Scheduling failure cannot undo a committed local write.
+                try {
+                    onChange()
+                } catch (_: IllegalStateException) {
+                    // WorkManager unavailable on this device.
+                }
+            }
             updated
         }
 
