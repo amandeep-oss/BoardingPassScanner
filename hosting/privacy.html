@@ -123,8 +123,8 @@
     </nav>
 
     <article id="policy" aria-label="Privacy Policy" tabindex="-1">
-      <p>Boarding Pass Scanner reads your boarding pass on your device. The app keeps a local flight log and does not automatically upload your image or the raw barcode. You can choose to export your flight log.</p>
-      <p>Amandeep Grewal operates Boarding Pass Scanner. The app has no accounts or advertising. For privacy questions or requests, email <a href="mailto:me@amandeep.ca">me@amandeep.ca</a>.</p>
+      <p>Boarding Pass Scanner reads your boarding pass on your device. The app processes images locally. Your log stays local unless you export it or choose Google Drive backup.</p>
+      <p>Amandeep Grewal operates Boarding Pass Scanner. No sign-in is required to scan passes or keep a local log. The app has no advertising. For privacy questions or requests, email <a href="mailto:me@amandeep.ca">me@amandeep.ca</a>.</p>
 
       <section id="scanning" aria-labelledby="scanning-heading">
         <h2 id="scanning-heading">Scanning a pass</h2>
@@ -138,6 +138,8 @@
         <p>The app also keeps a summary of each flight, including the route, airlines, flight number, dates and which segment of the pass it represents. Correcting the year leaves the original flight date and barcode intact. The app reads the saved barcode locally to show flight details and estimates distance using airport coordinates on your device.</p>
         <p>The app encrypts the flight log in private storage with a key held in Android Keystore. Android backup excludes the log. Earlier versions stored individual fields without the full barcode. The app encrypts those entries when it first reads them after the update. Rescanning a matching pass adds its barcode and can fill in missing details.</p>
         <p>When you choose Export flight log, the app warns you before writing an unencrypted JSON file to the location you select. Anyone with that file can read the saved flight details and original barcodes. If you select a cloud provider, it receives the file. Importing a backup shows a preview before merging flights into the encrypted local log.</p>
+        <p>Google Drive backup is optional. If you connect, the app remembers your selected Google account email on this device and requests access only to its private app data in Drive. It uses this access to list, create, verify, restore and delete backups. The app sends the complete encrypted log, including barcodes, directly to Google Drive when you tap Back up now or enable automatic backup. Automatic backup runs after changes when online. The file name includes the flight count. Images are excluded.</p>
+        <p>Each backup has a separate recovery key stored in the same Google account. This enables recovery without an extra password. Google holds both the encrypted data and the keys. The app uses Google user data only for backup and restore, in accordance with the <a href="https://developers.google.com/terms/api-services-user-data-policy">Google API Services User Data Policy</a>, including Limited Use requirements.</p>
       </section>
 
       <section id="posters" aria-labelledby="posters-heading">
@@ -161,6 +163,7 @@
         <h2 id="deletion-heading">Retention and deletion</h2>
         <p>Flights stay on your device until you remove them. To delete one, open it in Flight log and choose Remove flight. If one barcode covers several flights, each saved flight keeps the complete barcode, including details of the other flights. Remove every flight saved from that pass to delete all copies from the log.</p>
         <p>To delete all saved flights and temporary files, clear the app’s storage in Android settings or uninstall the app. Your original photos stay in your gallery. Exported backups remain wherever you saved or shared them. Delete those copies separately.</p>
+        <p>The app keeps the five most recent verified Drive backups per app version (Test and regular). Removing a flight, clearing local storage, or disconnecting Drive does not delete existing backups. An empty log will not overwrite them. To remove copies, turn off automatic backup and use Backup &amp; restore → Manage backups → Delete. Disconnect stops backups on this device. You can also revoke access in your Google account.</p>
         <p>To ask about information I hold or request deletion, email <a href="mailto:me@amandeep.ca">me@amandeep.ca</a>.</p>
       </section>
     </article>
