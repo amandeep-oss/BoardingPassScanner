@@ -96,7 +96,7 @@
     <string name="backup_read_error">Could not read this backup. Choose a valid Boarding Pass Scanner JSON file. Your flight log is unchanged.</string>
     <string name="backup_restore_error">Could not apply this import. Reopen the backup to review the latest changes.</string>
     <string name="drive_title">Google Drive</string>
-    <string name="drive_description">Keep up to five encrypted backups in your Google account. The recovery keys are stored separately in the same account.</string>
+    <string name="drive_description">Keep up to five backups in this app’s private Google Drive folder. Drive handles encryption. The app uploads your flight log and barcodes as JSON without extra encryption.</string>
     <string name="drive_connect">Connect Google Drive</string>
     <string name="drive_reconnect">Reconnect</string>
     <string name="drive_disconnect">Disconnect</string>
@@ -118,7 +118,7 @@
     <string name="drive_restore">Restore</string>
     <string name="drive_delete">Delete</string>
     <string name="drive_delete_title">Delete this backup?</string>
-    <string name="drive_delete_detail">Permanently remove the %1$s backup and its recovery key from Google Drive? Your local flights will stay on this device.</string>
+    <string name="drive_delete_detail">%1$s\n\nThis permanently deletes the backup from Google Drive. Your local flights will stay on this device.</string>
     <string name="drive_deleted">Backup deleted from Google Drive.</string>
     <plurals name="drive_flights">
         <item quantity="one">%1$d flight</item>
@@ -126,7 +126,7 @@
     </plurals>
     <string name="drive_restored">Flight log restored and encrypted on this device.</string>
     <string name="drive_review">Review restore</string>
-    <string name="drive_limit">Up to 5 encrypted backups</string>
+    <string name="drive_limit">Up to 5 private backups</string>
     <string name="drive_latest">Latest</string>
     <string name="drive_add_count">Flights to add</string>
     <string name="drive_update_count">Flights to update</string>

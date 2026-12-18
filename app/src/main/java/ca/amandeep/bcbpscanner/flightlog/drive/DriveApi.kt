@@ -32,7 +32,7 @@ internal class DriveApi(private val token: String) : DriveFiles {
         val boundary = UUID.randomUUID().toString()
         val metadata = JSONObject().put("name", name).put("parents", org.json.JSONArray().put("appDataFolder"))
         val header = "--$boundary\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n$metadata\r\n" +
-            "--$boundary\r\nContent-Type: application/octet-stream\r\n\r\n"
+            "--$boundary\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n"
         val response = request("upload/drive/v3/files?uploadType=multipart&fields=$fields", "POST") { connection ->
             connection.setRequestProperty("Content-Type", "multipart/related; boundary=$boundary")
             val start = header.encodeToByteArray()

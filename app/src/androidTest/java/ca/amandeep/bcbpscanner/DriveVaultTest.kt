@@ -1,5 +1,6 @@
 package ca.amandeep.bcbpscanner
 
+import ca.amandeep.bcbpscanner.flightlog.FlightLogBackup
 import ca.amandeep.bcbpscanner.flightlog.FlightLogEntry
 import ca.amandeep.bcbpscanner.flightlog.drive.DriveFiles
 import ca.amandeep.bcbpscanner.flightlog.drive.DriveVault
@@ -12,48 +13,79 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.IOException
 import java.time.Instant
+import java.util.UUID
+import javax.crypto.Cipher
+import javax.crypto.KeyGenerator
 
 class DriveVaultTest {
     private val files = FakeDrive()
     private val vault = DriveVault(files, "preview")
     private val flights = FlightLogEntry.from(Parser().parse("M1BATCH/AVERY         EZZA111 LAXJFKAA 00451001Y010A0042 100"))
 
+    // Reproduce the original v1 filename, per-file key, 12-byte IV and authenticated name.
+    private fun legacyBackup() {
+        val stem = "preview.v1.${UUID.randomUUID()}"
+        val name = "$stem.${flights.size}.log"
+        val key = KeyGenerator.getInstance("AES").apply { init(256) }.generateKey()
+        val cipher = Cipher.getInstance("AES/GCM/NoPadding")
+        cipher.init(Cipher.ENCRYPT_MODE, key)
+        cipher.updateAAD(name.encodeToByteArray())
+        files.create("$stem.key", key.encoded)
+        files.create(name, cipher.iv + cipher.doFinal(FlightLogBackup.encode(flights)))
+    }
+
     @Test
-    fun encryptsAndRestoresAfterReinstallWithSeparateKeys() {
+    fun oneJsonFileRestoresAfterReinstall() {
         val first = vault.backup(flights).single()
-        val next = vault.backup(flights).first()
-        assertFalse(files.download(first.file.id).decodeToString().contains("AVERY"))
-        assertFalse(files.download(first.file.id).contentEquals(files.download(next.file.id)))
-        assertFalse(files.download(first.key!!.id).contentEquals(files.download(next.key!!.id)))
+        assertEquals(1, files.list().size)
+        assertTrue(first.file.name.endsWith(".json"))
+        assertTrue(files.download(first.file.id).contentEquals(FlightLogBackup.encode(flights)))
         val fresh = DriveVault(files, "preview")
-        assertEquals(flights, fresh.restore(fresh.snapshots().first()))
+        assertEquals(flights, fresh.restore(fresh.snapshots().single()))
         assertTrue(DriveVault(files, "regular").snapshots().isEmpty())
     }
 
     @Test
-    fun refusesTamperedMissingOrSwappedFiles() {
+    fun refusesChangedJsonEvenWhenFlightCountAndFormatAreValid() {
         val first = vault.backup(flights).single()
-        val next = vault.backup(flights).first()
-        assertTrue(runCatching { vault.restore(first.copy(key = next.key)) }.isFailure)
+        val bytes = files.download(first.file.id)
+        val changed = bytes.decodeToString().replace("AVERY", "ALICE").encodeToByteArray()
+        assertFalse(changed.contentEquals(bytes))
+        changed.copyInto(bytes)
+        assertTrue(runCatching { vault.restore(first) }.exceptionOrNull() is IOException)
+    }
+
+    @Test
+    fun restoresLegacyAndRefusesTamperedMissingOrSwappedFiles() {
+        legacyBackup()
+        legacyBackup()
+        val (next, first) = vault.snapshots()
+        assertEquals(flights, vault.restore(first))
+        assertTrue(runCatching { vault.restore(first.copy(legacyKey = next.legacyKey)) }.isFailure)
         files.download(first.file.id)[15]++
         assertTrue(runCatching { vault.restore(first) }.isFailure)
-        files.delete(next.key!!.id)
+        files.delete(next.legacyKey!!.id)
         assertTrue(runCatching { vault.restore(vault.snapshots().first()) }.isFailure)
     }
 
     @Test
-    fun rotatesOnlyTheOldestPairsAndDeletesExactlyOne() {
+    fun mixedHistorySharesOneLimitAndRemovesKeysOnlyForLegacyFiles() {
         val regular = DriveVault(files, "regular")
         val separate = regular.backup(flights).single()
-        val first = vault.backup(flights).single()
-        repeat(6) { vault.backup(flights) }
+        legacyBackup()
+        val oldest = vault.snapshots().single()
+        legacyBackup()
+        repeat(4) { vault.backup(flights) }
         val current = vault.snapshots()
         assertEquals(5, current.size)
-        assertFalse(first in current)
-        assertEquals(12, files.list().size)
-        vault.delete(current[2])
-        assertEquals(current - current[2], vault.snapshots())
-        assertEquals(10, files.list().size)
+        assertFalse(oldest in current)
+        assertEquals(7, files.list().size)
+        assertEquals(flights, vault.restore(current.last()))
+        vault.delete(current.last())
+        assertEquals(5, files.list().size)
+        vault.delete(current.first())
+        assertEquals(current.drop(1).dropLast(1), vault.snapshots())
+        assertEquals(4, files.list().size)
         assertEquals(flights, regular.restore(separate))
     }
 
@@ -71,17 +103,14 @@ class DriveVaultTest {
     }
 
     @Test
-    fun retryAfterLostResponsePreservesOnePairPerRevision() {
-        for (suffix in listOf(".key", ".log")) {
-            val revision = java.util.UUID.randomUUID().toString()
-            val count = files.list().size
-            files.lostResponse = suffix
-            assertTrue(runCatching { vault.backup(flights, revision) }.isFailure)
-            files.lostResponse = null
-            val recovered = vault.backup(flights, revision)
-            assertEquals(count + 2, files.list().size)
-            assertEquals(flights, vault.restore(recovered.first()))
-        }
+    fun retryAfterLostResponsePreservesOneJsonPerRevision() {
+        val revision = UUID.randomUUID().toString()
+        files.lostResponse = ".json"
+        assertTrue(runCatching { vault.backup(flights, revision) }.isFailure)
+        files.lostResponse = null
+        val recovered = vault.backup(flights, revision)
+        assertEquals(1, files.list().size)
+        assertEquals(flights, vault.restore(recovered.single()))
     }
 
     @Test
