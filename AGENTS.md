@@ -8,7 +8,8 @@ distinct compositions, refine the chosen artwork at least twice, compare two typ
 treatments and inspect the result on a real ticket in the Android emulator.
 
 Use [the hosting instructions](hosting/README.md#dedicated-poster-publisher) for
-authorized poster uploads. Keep artwork outside the APK. Poster work does not
+authorized poster uploads. The script uses the shared `mac-developer` profile. Keep its
+conditional writes and public verification in place. Keep artwork outside the APK. Poster work does not
 authorize a DeltaDrop or Google Play release.
 
 Use [geographic authenticity with artistic freedom](docs/destination-posters.md#geographic-authenticity-with-artistic-freedom).

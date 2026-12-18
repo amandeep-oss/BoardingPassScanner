@@ -12,6 +12,28 @@ class PosterTests(unittest.TestCase):
         self.s3.get_object.return_value['Body'].read.return_value = b'old'
         self.raw, self.files = p.catalog()
 
+    @patch.object(p.boto3, 'Session')
+    def test_profile_and_destination(self, session):
+        api = session.return_value.client.return_value
+        api.get_caller_identity.return_value = dict(
+            Arn='arn:aws:sts::000000004363:assumed-role/mac-developer-access-Developer-abc/test')
+        bucket = 'public-content-hosting-contentbucket-abc'
+        outputs = [dict(OutputKey='BucketName', OutputValue=bucket),
+                   dict(OutputKey='DistributionId', OutputValue='abc')]
+        api.describe_stacks.return_value = dict(Stacks=[dict(Outputs=outputs)])
+        hosts = ['public-content-hosting.amandeep.ca']
+        api.get_distribution.return_value = dict(Distribution=dict(DistributionConfig=dict(Aliases=dict(Items=hosts))))
+        self.assertEqual(p.connect(), (api, bucket))
+        session.assert_called_once_with(profile_name='mac-developer', region_name='us-east-1')
+        api.describe_stacks.assert_called_once_with(StackName='public-content-hosting')
+        hosts.clear()
+        self.assertRaises(ValueError, p.connect)
+        outputs[0]['OutputValue'] = 'other'
+        self.assertRaisesRegex(ValueError, 'bucket', p.connect)
+        api.get_caller_identity.return_value = dict(Arn='arn:aws:iam::000000004363:root')
+        self.assertRaisesRegex(ValueError, 'role', p.connect)
+        api.put_object.assert_not_called()
+
     def test_check_only(self):
         with patch.object(p, 'public', return_value=b'old'):
             p.run(self.s3, 'bucket', None)

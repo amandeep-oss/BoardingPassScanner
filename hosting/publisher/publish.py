@@ -1,17 +1,15 @@
-"""Use the isolated poster identity. Check by default, publish against a reviewed catalog hash."""
+"""Use the mac-developer AWS profile. Check by default, publish against a reviewed catalog hash."""
 import argparse
 import hashlib
 import json
 from pathlib import Path
 import re
-import subprocess
 import time
 import urllib.request
 
 import boto3
 from botocore.exceptions import ClientError
 
-HOME = Path.home() / '.boarding-posters/publisher'
 ART = Path(__file__).resolve().parents[1] / 'posters'
 PREFIX = 'apps/boarding-pass-scanner/posters/'
 BASE = 'https://public-content-hosting.amandeep.ca/' + PREFIX
@@ -28,22 +26,18 @@ def require(ok, message):
 
 
 def connect():
-    cfg = json.loads((HOME / 'resources.json').read_text())
-    role = re.fullmatch(r'arn:aws:iam::([0-9]{8}4363):role/boarding-posters-publisher-Publisher-[a-zA-Z0-9]+', cfg['Role'])
-    require(role, 'Unexpected poster role')
-    for field, resource in [('Profile', 'profile'), ('Anchor', 'trust-anchor')]:
-        prefix = f'arn:aws:rolesanywhere:us-east-1:{role[1]}:{resource}/'
-        require(re.fullmatch(re.escape(prefix) + '[0-9a-f-]{36}', cfg[field]), 'Unexpected ' + field)
-    require(re.fullmatch('[a-z0-9][a-z0-9.-]{2,62}', cfg['Bucket']), 'Invalid bucket')
-    credentials = json.loads(subprocess.check_output([
-        HOME / 'aws_signing_helper', 'credential-process', '--certificate', HOME / 'client.pem',
-        '--private-key', HOME / 'client.key', '--role-arn', cfg['Role'], '--profile-arn', cfg['Profile'],
-        '--trust-anchor-arn', cfg['Anchor'], '--session-duration', '900',
-    ]))
-    session = boto3.Session(aws_access_key_id=credentials['AccessKeyId'],
-                            aws_secret_access_key=credentials['SecretAccessKey'],
-                            aws_session_token=credentials['SessionToken'], region_name='us-east-1')
-    return session.client('s3'), cfg['Bucket']
+    session = boto3.Session(profile_name='mac-developer', region_name='us-east-1')
+    identity = session.client('sts').get_caller_identity()
+    require(re.fullmatch(r'arn:aws:sts::[0-9]{8}4363:assumed-role/mac-developer-access-Developer-[a-zA-Z0-9]+/[^/]+',
+                         identity['Arn']), 'Unexpected Mac developer role')
+    stack = session.client('cloudformation').describe_stacks(StackName='public-content-hosting')['Stacks'][0]
+    outputs = {o['OutputKey']: o['OutputValue'] for o in stack['Outputs']}
+    bucket = outputs['BucketName']
+    require(re.fullmatch('public-content-hosting-contentbucket-[a-z0-9]+', bucket), 'Unexpected hosting bucket')
+    distribution = session.client('cloudfront').get_distribution(Id=outputs['DistributionId'])['Distribution']
+    require('public-content-hosting.amandeep.ca' in distribution['DistributionConfig']['Aliases']['Items'],
+            'Unexpected hosting domain')
+    return session.client('s3'), bucket
 
 
 def catalog():

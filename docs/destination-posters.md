@@ -281,7 +281,8 @@ Follow [the catalog rules](../hosting/README.md#destination-posters) for the
 SHA-256 filename, unique IATA codes and version 1 manifest. Preserve older files
 for cached clients. Review the diff for unintended removals or reassigned codes.
 
-For an authorized upload, use the [dedicated publisher](../hosting/README.md#dedicated-poster-publisher).
+For an authorized upload, use the [poster publisher](../hosting/README.md#dedicated-poster-publisher)
+with the shared `mac-developer` profile. Do not upload directly with S3 commands.
 Run its simulated tests and read-only check first. Review the live manifest before
 using its hash for publication. Verify every referenced WebP through CloudFront
 before changing the manifest, then confirm the public manifest matches the local
