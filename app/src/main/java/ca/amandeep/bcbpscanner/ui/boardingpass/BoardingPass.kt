@@ -4,7 +4,9 @@ import android.content.res.Configuration
 import androidx.annotation.StringRes
 import androidx.compose.animation.EnterExitState
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -50,7 +52,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
-import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalConfiguration
@@ -295,7 +296,7 @@ private fun FlightOptions(onEditDate: () -> Unit, onRemove: () -> Unit) {
     var expanded by remember { mutableStateOf(false) }
     Box {
         IconButton(onClick = { expanded = true }) {
-            Icon(Icons.Default.MoreVert, stringResource(R.string.flight_log_options), tint = colorResource(R.color.boarding_pass_brand_ink))
+            Icon(Icons.Default.MoreVert, stringResource(R.string.flight_log_options), tint = colorResource(R.color.boarding_pass_ink))
         }
         DropdownMenu(
             expanded = expanded,
@@ -451,22 +452,7 @@ private fun TicketCard(
                 }
             }
         }
-        Surface(
-            modifier = Modifier.fillMaxWidth()
-                .then(if (reservePoster) Modifier else Modifier.padding(horizontal = 12.dp).padding(top = 10.dp)),
-            shape = if (reservePoster) RectangleShape else RoundedCornerShape(20.dp),
-            color = colorResource(R.color.boarding_pass_brand_strip),
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Airline(
-                    airline,
-                    motion = motion,
-                    modifier = Modifier.weight(1f)
-                        .padding(start = 18.dp, end = if (menu == null) 18.dp else 0.dp, top = 10.dp, bottom = 10.dp),
-                )
-                if (menu != null) Box(Modifier.ticketDetail(motion)) { menu() }
-            }
-        }
+        TicketBranding(airline, reservePoster, motion, menu)
 
         Surface(
             modifier = Modifier
@@ -539,6 +525,31 @@ private fun TicketCard(
 
     explanation?.let { field ->
         FieldExplanation(field) { explanation = null }
+    }
+}
+
+@Composable
+private fun TicketBranding(
+    airline: String?,
+    reservePoster: Boolean,
+    motion: TicketTransition?,
+    menu: (@Composable () -> Unit)?,
+) {
+    val inset = isSystemInDarkTheme()
+    val ivory = colorResource(R.color.boarding_pass_brand_strip)
+    val row = when {
+        inset -> Modifier.padding(start = 12.dp, end = if (menu == null) 12.dp else 0.dp, top = 10.dp)
+        reservePoster -> Modifier.background(ivory)
+        else -> Modifier.padding(horizontal = 12.dp).padding(top = 10.dp).background(ivory, RoundedCornerShape(20.dp))
+    }
+    Row(Modifier.fillMaxWidth().then(row), verticalAlignment = Alignment.CenterVertically) {
+        val branding = if (inset) {
+            Modifier.background(ivory, RoundedCornerShape(15.dp)).padding(horizontal = 14.dp, vertical = 8.dp)
+        } else {
+            Modifier.padding(start = 18.dp, end = if (menu == null) 18.dp else 0.dp, top = 10.dp, bottom = 10.dp)
+        }
+        Airline(airline, motion = motion, modifier = Modifier.weight(1f).then(branding))
+        if (menu != null) Box(Modifier.ticketDetail(motion)) { menu() }
     }
 }
 
