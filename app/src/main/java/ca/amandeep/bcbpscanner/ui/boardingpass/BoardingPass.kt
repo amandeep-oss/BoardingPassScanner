@@ -223,12 +223,12 @@ private fun FieldExplanation(field: PassField, onDismiss: () -> Unit) {
 }
 
 @Composable
-internal fun TicketPerforation(height: Dp = 18.dp, dotted: Boolean = false) {
+internal fun TicketPerforation(height: Dp = 18.dp, dotted: Boolean = false, notched: Boolean = true) {
     val sheetColor = colorResource(R.color.boarding_pass_sheet)
     val perforationColor = colorResource(R.color.boarding_pass_perforation)
 
     Canvas(Modifier.fillMaxWidth().height(height)) {
-        val notchRadius = size.height / 2
+        val notchRadius = if (notched) size.height / 2 else 0f
         drawLine(
             color = perforationColor,
             start = Offset(notchRadius, center.y),

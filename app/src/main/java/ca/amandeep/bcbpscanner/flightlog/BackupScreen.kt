@@ -49,13 +49,14 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ca.amandeep.bcbpscanner.R
 import ca.amandeep.bcbpscanner.flightlog.drive.DriveHistory
 import ca.amandeep.bcbpscanner.flightlog.drive.DrivePanel
+import ca.amandeep.bcbpscanner.flightlog.drive.DriveReview
 import ca.amandeep.bcbpscanner.ui.boardingpass.TicketPerforation
 import java.time.LocalDate
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun BackupScreen(transfer: FlightLogTransfer, count: Int, onBack: () -> Unit) {
-    val state by transfer.state.collectAsStateWithLifecycle()
+    val state = transfer.state.collectAsStateWithLifecycle().value
     var warn by rememberSaveable { mutableStateOf(false) }
     val create = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) {
         it?.let(transfer::export)
@@ -66,15 +67,35 @@ internal fun BackupScreen(transfer: FlightLogTransfer, count: Int, onBack: () ->
     val sheet = colorResource(R.color.boarding_pass_sheet)
     val ink = colorResource(R.color.boarding_pass_ink)
     val secondary = colorResource(R.color.boarding_pass_secondary)
-    BackHandler(onBack = onBack)
+    val history = when (state) {
+        is TransferState.History -> state
+        is TransferState.Busy -> state.history
+        is TransferState.Message -> state.history
+        else -> null
+    }
+    val title = when {
+        state is TransferState.Review -> R.string.drive_review
+        history != null -> R.string.drive_manage
+        else -> R.string.backup_title
+    }
+    val mainScroll = rememberScrollState()
+    val historyScroll = rememberScrollState()
+    val reviewScroll = rememberScrollState()
+    val scroll = when {
+        state is TransferState.Review -> reviewScroll
+        history != null -> historyScroll
+        else -> mainScroll
+    }
+    val back = if (state == TransferState.Idle) onBack else transfer::dismiss
+    BackHandler(onBack = back)
     Scaffold(
         containerColor = sheet,
         contentColor = ink,
         topBar = {
             TopAppBar(
-                title = { Text(stringResource(R.string.backup_title), fontWeight = FontWeight.Bold) },
+                title = { Text(stringResource(title), fontWeight = FontWeight.Bold) },
                 navigationIcon = {
-                    IconButton(onClick = onBack) {
+                    IconButton(onClick = back) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.flight_log_back))
                     }
                 },
@@ -87,9 +108,17 @@ internal fun BackupScreen(transfer: FlightLogTransfer, count: Int, onBack: () ->
         },
     ) { padding ->
         Column(
-            modifier = Modifier.padding(padding).verticalScroll(rememberScrollState()).padding(16.dp),
+            modifier = Modifier.padding(padding).verticalScroll(scroll).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(20.dp),
         ) {
+            if (history != null) {
+                DriveHistory(transfer, history.snapshots)
+                return@Column
+            }
+            if (state is TransferState.Review) {
+                DriveReview(state, transfer::confirm, transfer::dismiss)
+                return@Column
+            }
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Icon(Icons.Filled.FlightTakeoff, null)
                 Text(
@@ -138,8 +167,7 @@ internal fun BackupScreen(transfer: FlightLogTransfer, count: Int, onBack: () ->
         )
     }
     when (val current = state) {
-        TransferState.Idle -> Unit
-        is TransferState.History -> DriveHistory(transfer, current.snapshots)
+        TransferState.Idle, is TransferState.History, is TransferState.Review -> Unit
         is TransferState.Busy -> AlertDialog(
             onDismissRequest = {},
             icon = { CircularProgressIndicator() },

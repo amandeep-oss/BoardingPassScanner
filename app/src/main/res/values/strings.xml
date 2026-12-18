@@ -102,7 +102,7 @@
     <string name="drive_disconnect">Disconnect</string>
     <string name="drive_disconnect_detail">Stop automatic backups on this device? Existing backups will stay in Google Drive.</string>
     <string name="drive_auto">Automatic backup</string>
-    <string name="drive_auto_detail">Save after changes when online. An empty log never replaces a backup.</string>
+    <string name="drive_auto_detail">After changes, when online</string>
     <string name="drive_pending">Backup pending</string>
     <string name="drive_failed">Backup paused. Check your connection or reconnect.</string>
     <string name="drive_never">No backups yet</string>
@@ -124,4 +124,18 @@
         <item quantity="one">%1$d flight</item>
         <item quantity="other">%1$d flights</item>
     </plurals>
+    <string name="drive_restored">Flight log restored and encrypted on this device.</string>
+    <string name="drive_review">Review restore</string>
+    <string name="drive_limit">Up to 5 encrypted backups</string>
+    <string name="drive_latest">Latest</string>
+    <string name="drive_add_count">Flights to add</string>
+    <string name="drive_update_count">Flights to update</string>
+    <string name="drive_skip_count">Flights already saved</string>
+    <string name="drive_merge">Your existing corrections are kept. No flights will be removed.</string>
+    <string name="drive_account_options">Google Drive account options</string>
+    <string name="drive_backup_options">Options for %1$s backup</string>
+    <string name="drive_today">Today, %1$s</string>
+    <string name="drive_yesterday">Yesterday, %1$s</string>
+    <string name="drive_date_time">%1$s, %2$s</string>
+    <string name="drive_summary">%1$s · %2$s</string>
 </resources>
