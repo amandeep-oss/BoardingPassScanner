@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -161,9 +162,16 @@ private fun TicketFieldRows(
             Column(verticalArrangement = Arrangement.spacedBy(spacing)) {
                 for (row in visibleFields.chunked(columns)) {
                     Row(horizontalArrangement = Arrangement.spacedBy(spacing)) {
-                        row.forEachIndexed { index, (field, data) ->
+                        // Keep the same column widths when the last row has fewer fields.
+                        repeat(columns) { index ->
                             val weight = if (equal || columns == 1) 1f else required[index] + extra.toFloat() / columns
-                            ExplainedTicketField(field, data, onExplain, Modifier.weight(weight), motion)
+                            val cell = Modifier.weight(weight)
+                            if (index < row.size) {
+                                val (field, data) = row[index]
+                                ExplainedTicketField(field, data, onExplain, cell, motion)
+                            } else {
+                                Spacer(cell)
+                            }
                         }
                     }
                 }
@@ -508,9 +516,6 @@ private fun TicketCard(
                             PassField.Flight to flightNum,
                             PassField.Seat to seat,
                             PassField.Sequence to seq,
-                            onExplain = explain,
-                        )
-                        TicketFieldRows(
                             PassField.Date to dateLabel,
                             PassField.Locator to locator,
                             onExplain = explain,
