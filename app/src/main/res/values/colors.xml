@@ -9,6 +9,7 @@
     <color name="boarding_pass_brand_ink">#241F1A</color>
     <color name="boarding_pass_sheet">#FAF7F0</color>
     <color name="boarding_pass_ticket">#F1E7D8</color>
+    <color name="flight_log_logo_outline">#29241F1A</color>
     <color name="boarding_pass_ink">#241F1A</color>
     <color name="boarding_pass_secondary">#66594C</color>
     <color name="boarding_pass_perforation">#AA9681</color>

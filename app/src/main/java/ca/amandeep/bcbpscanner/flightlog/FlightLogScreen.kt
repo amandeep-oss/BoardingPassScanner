@@ -12,6 +12,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -65,6 +66,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
@@ -436,22 +438,7 @@ private fun FlightStub(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                val logo = flightLogIcon(flight.logoCarrier)
-                Box(
-                    modifier = Modifier.size(44.dp).ticketPart(motion, TicketPart.Logo)
-                        .background(colorResource(R.color.boarding_pass_brand_strip), RoundedCornerShape(10.dp)),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    if (logo != null) {
-                        Image(painterResource(logo), contentDescription = null, modifier = Modifier.size(34.dp))
-                    } else {
-                        Icon(
-                            painterResource(R.drawable.ic_plane),
-                            contentDescription = null,
-                            tint = colorResource(R.color.boarding_pass_brand_ink),
-                        )
-                    }
-                }
+                FlightLogLogo(flight.logoCarrier, Modifier.ticketPart(motion, TicketPart.Logo))
                 Column(Modifier.weight(1f)) {
                     FlowRow(
                         horizontalArrangement = Arrangement.spacedBy(5.dp),
@@ -488,6 +475,60 @@ private fun FlightStub(
             }
         }
     }
+}
+
+@Composable
+private fun FlightLogLogo(carrier: String, modifier: Modifier = Modifier) {
+    val logo = flightLogIcon(carrier)
+    val shape = RoundedCornerShape(10.dp)
+    Box(
+        modifier = modifier.size(44.dp)
+            .border(1.dp, colorResource(R.color.flight_log_logo_outline), shape)
+            .clip(shape)
+            .background(colorResource(R.color.boarding_pass_brand_strip)),
+        contentAlignment = Alignment.Center,
+    ) {
+        if (logo != null) {
+            Image(
+                painterResource(logo),
+                contentDescription = null,
+                modifier = if (hasSquareBackground(logo)) Modifier.fillMaxSize() else Modifier.size(38.dp),
+            )
+        } else {
+            Icon(
+                painterResource(R.drawable.ic_plane),
+                contentDescription = null,
+                tint = colorResource(R.color.boarding_pass_brand_ink),
+            )
+        }
+    }
+}
+
+// Match the drawable so codes sharing a mark always get the same fit.
+private fun hasSquareBackground(logo: Int) = when (logo) {
+    R.drawable.mark_ak,
+    R.drawable.mark_b6,
+    R.drawable.mark_cm,
+    R.drawable.mark_de,
+    R.drawable.mark_dy,
+    R.drawable.mark_ek,
+    R.drawable.mark_f8,
+    R.drawable.mark_ix,
+    R.drawable.mark_ll,
+    R.drawable.mark_n0,
+    R.drawable.mark_nk,
+    R.drawable.mark_pd,
+    R.drawable.mark_rj,
+    R.drawable.mark_su,
+    R.drawable.mark_tr,
+    R.drawable.mark_ua,
+    R.drawable.mark_vy,
+    R.drawable.mark_w6,
+    R.drawable.mark_wg,
+    R.drawable.mark_x5t,
+    R.drawable.mark_xp,
+    -> true
+    else -> false
 }
 
 @Composable

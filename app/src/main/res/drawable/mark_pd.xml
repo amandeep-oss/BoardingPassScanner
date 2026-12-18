@@ -4,7 +4,7 @@
     android:height="32dp"
     android:viewportWidth="512"
     android:viewportHeight="512">
-    <path android:pathData="M113 1q0 3-6 2L89 6l-5 2c-3 0-20 8-23 10l-3 2c-2 0-8 4-10 7l-2 2c-2 0-15 13-17 16l-2 3-7 9q0 3-2 3l-2 5-4 8-4 10-2 5-1 4v6l-2 8-1 7-2 1v284l2 1 1 6 3 18 2 5c1 6 16 36 19 36l1 1c0 2 21 22 22 22l3 3 4 2 4 2 3 2 3 2 6 2 5 3 6 1 5 2 18 3 6 1 1 2h284l1-1q0-2 6-2l18-3 5-2 10-4 9-4 5-2 3-2c1 0 7-4 9-7l2-1 21-22 2-3 3-4 2-4 2-3 2-3 2-6 2-5 2-5 2-6 3-18q0-6 2-6l1-1V114l-1-1q-2 0-2-6l-3-18-2-6-4-9-4-9-2-5q-2 0-2-3l-7-9-1-2-22-21-3-3-4-2-4-2-3-2-3-2-6-2-5-3-6-1-5-2-18-3q-6 1-6-2l-1-1H114z">
+    <path android:pathData="M0,0H512V512H0Z">
         <aapt:attr name="android:fillColor">
             <gradient android:type="radial" android:centerX="126" android:centerY="106" android:gradientRadius="420" android:startColor="#234678" android:centerColor="#234678" android:endColor="#152c54" />
         </aapt:attr>

@@ -2,7 +2,7 @@
 
 Each row lists the shared boarding pass codes, a square brand reference and the artwork used for the small tile. Website icons include cached favicons (Google S2). Profile images were checked via the Unavatar cache. Cached images may be historical. References identify the design, not an assertion of endorsement. Vector adaptations may omit a background or use a brand color for contrast on ivory. All tiles are bundled, with no network lookup.
 
-All 118 flight log marks are Android VectorDrawables. Traces and reconstructions approximate the source artwork at the 34 dp display size. The horizontal boarding pass logos remain separate.
+All 118 flight log marks are Android VectorDrawables. Traces and reconstructions approximate the source artwork at flight log size. The 44 dp tile clips square backgrounds to its 10 dp corners. Other marks sit at 38 dp on ivory. A 1 dp outline separates the tile from the ticket in both themes. The horizontal boarding pass logos remain separate.
 
 | Codes | Square reference | Artwork |
 |---|---|---|
@@ -21,7 +21,7 @@ All 118 flight log marks are Android VectorDrawables. Traces and reconstructions
 | AV | [www.avianca.com](https://www.google.com/s2/favicons?domain=www.avianca.com&sz=128) (cached icon) | [Vector](https://github.com/soaring-symbols/soaring-symbols/blob/492b15505c435e7f609eb04eb048049854c0d73d/airlines/avianca/icon.svg) |
 | AY | [Website icon](https://cdn.finnair.com/finnair-com-ux/lambda/prod/browser/assets/favicon/apple-touch-icon-precomposed.png) | [Vector](https://github.com/soaring-symbols/soaring-symbols/blob/492b15505c435e7f609eb04eb048049854c0d73d/airlines/finnair/icon.svg) |
 | AZ | [Website icon](https://www.ita-airways.com/favicon.ico) | Vector trace |
-| B6 | [www.jetblue.com](https://www.google.com/s2/favicons?domain=www.jetblue.com&sz=128) (cached icon) | Vector trace |
+| B6 | [www.jetblue.com](https://www.google.com/s2/favicons?domain=www.jetblue.com&sz=128) (cached icon) | Vector trace with extended navy background |
 | BA | [www.britishairways.com](https://www.google.com/s2/favicons?domain=www.britishairways.com&sz=128) (cached icon) | [Vector](https://github.com/soaring-symbols/soaring-symbols/blob/492b15505c435e7f609eb04eb048049854c0d73d/airlines/british-airways/icon.svg) |
 | BR | [www.evaair.com](https://www.google.com/s2/favicons?domain=www.evaair.com&sz=128) (cached icon) | [Vector](https://github.com/soaring-symbols/soaring-symbols/blob/492b15505c435e7f609eb04eb048049854c0d73d/airlines/eva-air/icon.svg) |
 | CA | [www.airchina.com](https://www.google.com/s2/favicons?domain=www.airchina.com&sz=128) (cached icon) | [Vector](https://github.com/soaring-symbols/soaring-symbols/blob/492b15505c435e7f609eb04eb048049854c0d73d/airlines/air-china/icon.svg) |

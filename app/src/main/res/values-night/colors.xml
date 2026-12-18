@@ -3,6 +3,7 @@
     <color name="tsa_blue">#FFFFFF</color>
     <color name="boarding_pass_sheet">#1F1D1A</color>
     <color name="boarding_pass_ticket">#2B2723</color>
+    <color name="flight_log_logo_outline">#47F8F2E8</color>
     <color name="boarding_pass_ink">#F8F2E8</color>
     <color name="boarding_pass_secondary">#CBBDAF</color>
     <color name="boarding_pass_perforation">#8E7C6D</color>
