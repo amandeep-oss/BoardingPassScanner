@@ -7,10 +7,19 @@ plugins {
     id 'app.cash.licensee'
 }
 
-apply plugin: 'com.android.compose.screenshot'
+def screenshotVersion = '0.0.1-alpha16'
 
 android {
-    experimentalProperties['android.experimental.enableScreenshotTest'] = true
+    testOptions {
+        screenshotTests.create('screenshotTest') {
+            engineVersion = screenshotVersion
+            targetVariants.add('fullDebug')
+            dependencies {
+                implementation 'androidx.compose.ui:ui-tooling'
+                implementation "com.android.tools.screenshot:screenshot-validation-api:$screenshotVersion"
+            }
+        }
+    }
 
     compileSdk {
         version = release(37) {
@@ -103,8 +112,6 @@ dependencies {
 
     implementation 'androidx.compose.ui:ui-tooling-preview'
     debugImplementation 'androidx.compose.ui:ui-tooling'
-    screenshotTestImplementation 'androidx.compose.ui:ui-tooling'
-    screenshotTestImplementation 'com.android.tools.screenshot:screenshot-validation-api:0.0.1-alpha16'
 
     implementation AndroidX.core.ktx
     implementation AndroidX.fragment.ktx
@@ -143,11 +150,15 @@ licensee {
     }
 }
 
-tasks.withType(Test).configureEach {
-    if (name.contains('ScreenshotTest')) {
-        inputs.dir('src/screenshotTest/camera')
-        inputs.files(rootProject.fileTree('hosting/posters') {
-            include 'manifest.json', 'paris.*.webp', 'new-york.*.webp', 'tokyo.*.webp'
-        })
+def updateScreenshots = 'updateFullDebugScreenshotTestDefaultTestSuite'
+def validateScreenshots = 'testFullDebugScreenshotTestDefaultTestSuite'
+tasks.matching { it.name in [updateScreenshots, validateScreenshots] }.configureEach {
+    inputs.dir('src/screenshotTest/camera')
+    inputs.files(rootProject.fileTree('hosting/posters') {
+        include 'manifest.json', 'paris.*.webp', 'new-york.*.webp', 'tokyo.*.webp'
+    })
+    // Order a combined run without overwriting references during validation alone.
+    if (name == validateScreenshots) {
+        mustRunAfter(updateScreenshots)
     }
 }

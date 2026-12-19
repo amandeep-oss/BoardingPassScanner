@@ -1,9 +1,3 @@
-buildscript {
-    dependencies {
-        classpath 'com.android.compose.screenshot:com.android.compose.screenshot.gradle.plugin:0.0.1-alpha16'
-    }
-}
-
 plugins {
     id 'com.android.application' apply false
     id 'org.jetbrains.kotlin.plugin.compose' apply false

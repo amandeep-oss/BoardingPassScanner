@@ -11,7 +11,7 @@ Use the project's usual Android SDK and JDK 25. Start Docker and build the share
 `docker/build-image.sh` in the sibling `AppStoreMarketingScreenshotsTools` checkout.
 Set `MARKETING_TOOLS_REPO_DIR` if that checkout lives elsewhere.
 
-The wrapper runs `updateFullDebugScreenshotTest` for seven Pixel 9 views.
+The wrapper runs `updateFullDebugScreenshotTestDefaultTestSuite` for seven Pixel 9 views.
 The fixtures in `app/src/screenshotTest/kotlin/ca/amandeep/bcbpscanner/marketing`
 provide sample flight details and Drive state. They read the three existing
 illustrations from `hosting/posters/manifest.json` and the local WebP files.
@@ -51,5 +51,5 @@ camera on each phone, and that both destination stamps remain visible.
 Check the city labels on all three passes (New York to Paris, Dubai to
 New York and New York to Tokyo). The compact flight log uses codes only.
 The raw Pixel 9 renders are under
-`app/build/outputs/screenshotTest-results/preview/debug/full/rendered/`.
+`app/build/intermediates/fullDebug/updateFullDebugScreenshotTestDefaultTestSuite/results/rendered/`.
 This workflow does not publish anything.

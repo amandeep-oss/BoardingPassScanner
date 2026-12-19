@@ -6,7 +6,7 @@ defaults:
   zero_alpha_threshold: 50
   device_width_ratio: 0.735
   search_root: ../..
-  screenshot_directory: ../../app/build/outputs/screenshotTest-results/preview/debug/full/rendered/ca/amandeep/bcbpscanner/marketing/MarketingScreenshotsKt
+  screenshot_directory: ../../app/build/intermediates/fullDebug/updateFullDebugScreenshotTestDefaultTestSuite/results/rendered/ca/amandeep/bcbpscanner/marketing/MarketingScreenshotsKt
 jobs:
   - name: pass
     text: '<color="#FFBA75">Decode</color> your<br>boarding pass.'
