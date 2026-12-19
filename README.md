@@ -20,6 +20,19 @@ Install JDK 25 and Android SDK Platform 37.2, then run `./gradlew assembleDebug 
 
 Use `./gradlew :app:assembleFullRelease` to build only the regular release APK. The `assembleRelease` task builds both flavors.
 
+### Google Play signing
+
+Run `python3 tools/sign_play_bundle.py /path/to/upload.jks alias` from a terminal.
+Keep the keystore outside the checkout and enter passwords only at the hidden prompts.
+The script builds the full release, checks the certificate against the Play upload
+key, and verifies the signed bundle before writing
+`app/build/outputs/bundle/fullRelease/boarding-pass-play.aab`. Use that file
+only after the command succeeds. The Gradle bundle remains unsigned.
+
+If Play approves an upload key reset, update the SHA-256 pin in the script using
+the **Upload key** section in Play Console. Android OAuth clients for the Play
+build use the separate **App signing key** SHA-1 and package `ca.amandeep.bcbpscanner`.
+
 Run `./gradlew :app:connectedFullDebugAndroidTest` on a test emulator to exercise both barcode paths.
 The tests generate fictional boarding passes as NV21 frames and image files. Filter Logcat by
 `ScanMatrix` for the source, format, case, detection result and elapsed milliseconds.
