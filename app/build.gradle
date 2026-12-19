@@ -120,7 +120,10 @@ dependencies {
     implementation AndroidX.lifecycle.runtime.ktx
     implementation AndroidX.lifecycle.viewModelKtx
 
-    implementation COIL.compose
+    implementation platform('io.coil-kt.coil3:coil-bom:_')
+    implementation 'io.coil-kt.coil3:coil-compose'
+    implementation 'io.coil-kt.coil3:coil-network-okhttp'
+    implementation Square.okHttp3
 
     implementation Google.accompanist.permissions
 

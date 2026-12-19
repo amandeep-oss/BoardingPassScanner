@@ -17,6 +17,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -31,12 +32,13 @@ import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import androidx.compose.ui.unit.dp
 import ca.amandeep.bcbpscanner.R
 import ca.amandeep.bcbpscanner.ui.theme.BCBPScannerTheme
-import coil.compose.AsyncImagePainter
-import coil.compose.rememberAsyncImagePainter
-import coil.request.ImageRequest
-import coil.size.Scale
-import coil.size.Size
-import coil.transform.Transformation
+import coil3.compose.AsyncImagePainter
+import coil3.compose.rememberAsyncImagePainter
+import coil3.request.ImageRequest
+import coil3.request.transformations
+import coil3.size.Scale
+import coil3.size.Size
+import coil3.transform.Transformation
 
 // New and refreshed brand marks sourced from https://github.com/soaring-symbols/soaring-symbols/tree/492b15505c435e7f609eb04eb048049854c0d73d/airlines
 private data class AirlineLogos(val horizontal: Int, val square: Int)
@@ -264,13 +266,15 @@ private fun AirlineLogo(airline: String?, logo: Int?) {
                     }.build(),
             )
         }
-        if (painters.all { it.state !is AsyncImagePainter.State.Success }) {
+        val states = painters.map { it.state.collectAsState().value }
+        val best = states.indexOfLast { it is AsyncImagePainter.State.Success }
+        if (best < 0) {
             CircularProgressIndicator(
                 color = Color(0, 0, 0, 150),
             )
         } else {
             Image(
-                painter = painters.last { it.state is AsyncImagePainter.State.Success },
+                painter = painters[best],
                 contentDescription = null,
                 modifier = Modifier.fillMaxSize(),
                 contentScale = ContentScale.Fit,
@@ -280,7 +284,7 @@ private fun AirlineLogo(airline: String?, logo: Int?) {
     }
 }
 
-private object TrimTransform : Transformation {
+private object TrimTransform : Transformation() {
     override val cacheKey: String = javaClass.name
 
     override suspend fun transform(input: Bitmap, size: Size): Bitmap {
