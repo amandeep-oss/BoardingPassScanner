@@ -44,13 +44,23 @@ Built with:
 * [Kotlin Flow](https://kotlinlang.org/docs/flow.html)
 * [Android ViewModels](https://developer.android.com/topic/libraries/architecture/viewmodel)
 * On-device barcode scanning with [ZXing-C++](https://github.com/zxing-cpp/zxing-cpp) and [ML Kit](https://developers.google.com/ml-kit/vision/barcode-scanning)
-* Framing screenshots with [framer](https://github.com/amandeepg/framer)
 
 ## Screenshots
-<a href="https://raw.githubusercontent.com/amandeepg/BoardingPassScanner/master/images/framescr1.webp"><img src="images/framescr1.webp" width="45%"/></a> 
-<a href="https://raw.githubusercontent.com/amandeepg/BoardingPassScanner/master/images/framescr2.webp"><img src="images/framescr2.webp" width="45%"/></a> 
-<a href="https://raw.githubusercontent.com/amandeepg/BoardingPassScanner/master/images/framescr3.webp"><img src="images/framescr3.webp" width="45%"/></a> 
-<a href="https://raw.githubusercontent.com/amandeepg/BoardingPassScanner/master/images/framescr4.webp"><img src="images/framescr4.webp" width="45%"/></a>
+
+<a href="images/frames/output/01-pass.webp?raw=true"><img src="images/frames/output/01-pass.webp" alt="Decoded Air France boarding pass from New York to Paris" width="45%"/></a>
+<a href="images/frames/output/02-scanner.webp?raw=true"><img src="images/frames/output/02-scanner.webp" alt="Camera scanning a printed boarding pass" width="45%"/></a>
+
+<a href="images/frames/output/03-log.webp?raw=true"><img src="images/frames/output/03-log.webp" alt="Flight log grouped by month" width="45%"/></a>
+<a href="images/frames/output/04-cities.webp?raw=true"><img src="images/frames/output/04-cities.webp" alt="New York and Tokyo destination posters on saved passes" width="45%"/></a>
+
+<a href="images/frames/output/05-backup.webp?raw=true"><img src="images/frames/output/05-backup.webp" alt="Flight log export, import and Google Drive backup" width="45%"/></a>
+<a href="images/frames/output/06-themes.webp?raw=true"><img src="images/frames/output/06-themes.webp" alt="Flight log in light and dark mode" width="45%"/></a>
+
+To refresh the screenshots, start Docker and follow the [screenshot setup instructions](docs/play-screenshots.md). The script renders the Compose previews and applies the [frames and captions](images/frames/marketing_jobs.yaml) in Google Play listing order.
+
+```sh
+./scripts/generate_marketing_screenshots.sh --webp
+```
 
 ## DeltaDrop phone preview
 
