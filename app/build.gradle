@@ -116,7 +116,6 @@ dependencies {
     implementation AndroidX.core.ktx
     implementation AndroidX.fragment.ktx
 
-    implementation AndroidX.lifecycle.extensions
     implementation AndroidX.lifecycle.runtime.compose
     implementation AndroidX.lifecycle.runtime.ktx
     implementation AndroidX.lifecycle.viewModelKtx
@@ -129,7 +128,7 @@ dependencies {
     implementation Google.android.playServices.mlKit.vision.barcodeScanning
     implementation "com.google.android.gms:play-services-auth:22.0.0"
     implementation "androidx.work:work-runtime:2.12.0"
-    implementation "io.github.zxing-cpp:android:3.1.1"
+    implementation "io.github.zxing-cpp:android:3.2.2"
 
     implementation Splitties.alertdialogMaterial
     implementation Splitties.pack.androidBase
