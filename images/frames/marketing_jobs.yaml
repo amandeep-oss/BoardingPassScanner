@@ -1,0 +1,51 @@
+defaults:
+  default_color: '#FFF6E6'
+  font: Google Sans Flex
+  color: center
+  tolerance: 80
+  zero_alpha_threshold: 50
+  device_width_ratio: 0.735
+  search_root: ../..
+  screenshot_directory: ../../app/build/outputs/screenshotTest-results/preview/debug/full/rendered/ca/amandeep/bcbpscanner/marketing/MarketingScreenshotsKt
+jobs:
+  - name: pass
+    text: '<color="#FFBA75">Decode</color> your<br>boarding pass.'
+    device_frame: navy.png
+    output: output/01-pass.png
+    screenshot: 'ParisScreenshot_Pixel_9_Day_.*_0\.png'
+  - name: scanner
+    text: '<color="#FFBA75">Scan</color> a paper<br>boarding pass.'
+    device_frame: navy.png
+    device_width_ratio: 0.62
+    output: output/02-scanner.png
+    screenshot: 'ScannerScreenshot_Pixel_9_Day_.*_0\.png'
+  - name: log
+    text: '<color="#AA3E24">Every</color> flight.<br><color="#AA3E24">One</color> log.'
+    default_color: '#102C44'
+    device_frame: cream.png
+    device_width_ratio: 0.81
+    output: output/03-log.png
+    screenshot: 'FlightLogScreenshot_Pixel_9_Day_.*_0\.png'
+  - name: cities
+    text: 'Collect your<br><color="#FFD091">destinations.</color>'
+    layout: overlapping
+    device_frame: teal.png
+    output: output/04-cities.png
+    screenshots:
+      - {screenshot: 'NewYorkScreenshot_Pixel_9_Day_.*_0\.png', width: 0.502, x: 0.28, y: 0.526, rotation: -4}
+      - {screenshot: 'TokyoScreenshot_Pixel_9_Day_.*_0\.png', width: 0.526, x: 0.728, y: 0.758, rotation: 4}
+  - name: backup
+    text: '<color="#AA3E24">Flight log</color> backups<br>on Google Drive.'
+    default_color: '#102C44'
+    device_frame: cream.png
+    device_width_ratio: 0.79
+    output: output/05-backup.png
+    screenshot: 'BackupScreenshot_Pixel_9_Day_.*_0\.png'
+  - name: themes
+    text: 'Made for <color="#FFD091">day</color><br>and <color="#FFD091">night.</color>'
+    layout: overlapping
+    device_frame: teal.png
+    output: output/06-themes.png
+    screenshots:
+      - {screenshot: 'FlightLogScreenshot_Pixel_9_Day_.*_0\.png', width: 0.68, x: 0.38, y: 0.62, rotation: -3}
+      - {screenshot: 'FlightLogScreenshot_Pixel_9_Night_.*_0\.png', width: 0.68, x: 0.62, y: 0.764, rotation: 3}

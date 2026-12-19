@@ -7,7 +7,11 @@ plugins {
     id 'app.cash.licensee'
 }
 
+apply plugin: 'com.android.compose.screenshot'
+
 android {
+    experimentalProperties['android.experimental.enableScreenshotTest'] = true
+
     compileSdk {
         version = release(37) {
             minorApiLevel = 2
@@ -99,6 +103,8 @@ dependencies {
 
     implementation 'androidx.compose.ui:ui-tooling-preview'
     debugImplementation 'androidx.compose.ui:ui-tooling'
+    screenshotTestImplementation 'androidx.compose.ui:ui-tooling'
+    screenshotTestImplementation 'com.android.tools.screenshot:screenshot-validation-api:0.0.1-alpha14'
 
     implementation AndroidX.core.ktx
     implementation AndroidX.fragment.ktx
@@ -134,5 +140,14 @@ licensee {
     }
     allowUrl('https://developers.google.com/ml-kit/terms') {
         because 'ML KIT Terms of Service'
+    }
+}
+
+tasks.withType(Test).configureEach {
+    if (name.contains('ScreenshotTest')) {
+        inputs.dir('src/screenshotTest/camera')
+        inputs.files(rootProject.fileTree('hosting/posters') {
+            include 'manifest.json', 'paris.*.webp', 'new-york.*.webp', 'tokyo.*.webp'
+        })
     }
 }
