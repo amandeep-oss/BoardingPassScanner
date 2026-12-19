@@ -1,6 +1,7 @@
 package ca.amandeep.bcbpscanner.ui.boardingpass
 
 import android.content.Context
+import android.content.res.AssetManager
 import android.location.Location
 import android.util.JsonReader
 import androidx.compose.runtime.getValue
@@ -31,20 +32,24 @@ object AirportToNameMap {
 
     fun getCityForCode(code: String): String = cities[code.trim().uppercase(Locale.ROOT)].orEmpty()
 
+    internal fun loadCities(assets: AssetManager) {
+        // Publish once so a pass opened during startup also receives its city labels.
+        cities = JsonReader(assets.open("airport-cities.json").bufferedReader()).use { reader ->
+            reader.beginObject()
+            val result = buildMap {
+                while (reader.hasNext()) {
+                    put(reader.nextName(), reader.nextString())
+                }
+            }
+            reader.endObject()
+            result
+        }
+    }
+
     fun init(context: Context) {
         val assets = context.assets
         CoroutineScope(Dispatchers.IO).launch {
-            // Publish once so a pass opened during startup also receives its city labels.
-            cities = JsonReader(assets.open("airport-cities.json").bufferedReader()).use { reader ->
-                reader.beginObject()
-                val result = buildMap {
-                    while (reader.hasNext()) {
-                        put(reader.nextName(), reader.nextString())
-                    }
-                }
-                reader.endObject()
-                result
-            }
+            loadCities(assets)
             val codes = cities.keys.sorted()
             airports = DataInputStream(assets.open("airport-coordinates.bin").buffered()).use { input ->
                 // The generator indexes positions by sorted city code. Reject mismatched assets.

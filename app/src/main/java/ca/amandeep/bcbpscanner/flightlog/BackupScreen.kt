@@ -3,9 +3,11 @@ package ca.amandeep.bcbpscanner.flightlog
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -88,61 +90,18 @@ internal fun BackupScreen(transfer: FlightLogTransfer, count: Int, onBack: () ->
     }
     val back = if (state == TransferState.Idle) onBack else transfer::dismiss
     BackHandler(onBack = back)
-    Scaffold(
-        containerColor = sheet,
-        contentColor = ink,
-        topBar = {
-            TopAppBar(
-                title = { Text(stringResource(title), fontWeight = FontWeight.Bold) },
-                navigationIcon = {
-                    IconButton(onClick = back) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.flight_log_back))
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = sheet,
-                    titleContentColor = ink,
-                    navigationIconContentColor = ink,
-                ),
-            )
-        },
-    ) { padding ->
-        Column(
-            modifier = Modifier.padding(padding).verticalScroll(scroll).padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(20.dp),
-        ) {
-            if (history != null) {
-                DriveHistory(transfer, history.snapshots)
-                return@Column
-            }
-            if (state is TransferState.Review) {
-                DriveReview(state, transfer::confirm, transfer::dismiss)
-                return@Column
-            }
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Icon(Icons.Filled.FlightTakeoff, null)
-                Text(
-                    pluralStringResource(R.plurals.backup_count, count, count),
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = secondary,
+    BackupLayout(title, scroll, back) {
+        when {
+            history != null -> DriveHistory(transfer, history.snapshots)
+            state is TransferState.Review -> DriveReview(state, transfer::confirm, transfer::dismiss)
+            else -> {
+                BackupActions(
+                    count = count,
+                    onExport = { warn = true },
+                    onImport = { open.launch(arrayOf("application/json", "text/plain", "application/octet-stream")) },
                 )
+                DrivePanel(transfer, count)
             }
-            Surface(
-                shape = MaterialTheme.shapes.large,
-                color = colorResource(R.color.boarding_pass_ticket),
-                contentColor = ink,
-            ) {
-                Column {
-                    BackupAction(Icons.Outlined.FileUpload, R.string.backup_export, R.string.backup_export_body, enabled = count > 0) {
-                        warn = true
-                    }
-                    TicketPerforation(height = 16.dp, dotted = true)
-                    BackupAction(Icons.Outlined.FileDownload, R.string.backup_import, R.string.backup_import_body) {
-                        open.launch(arrayOf("application/json", "text/plain", "application/octet-stream"))
-                    }
-                }
-            }
-            DrivePanel(transfer, count)
         }
     }
 
@@ -229,5 +188,74 @@ private fun BackupAction(icon: ImageVector, title: Int, body: Int, enabled: Bool
             Text(stringResource(body), style = MaterialTheme.typography.bodyMedium, color = colorResource(R.color.boarding_pass_secondary))
         }
         Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null)
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun BackupLayout(
+    title: Int,
+    scroll: ScrollState,
+    back: () -> Unit,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    val sheet = colorResource(R.color.boarding_pass_sheet)
+    val ink = colorResource(R.color.boarding_pass_ink)
+    Scaffold(
+        containerColor = sheet,
+        contentColor = ink,
+        topBar = {
+            TopAppBar(
+                title = { Text(stringResource(title), fontWeight = FontWeight.Bold) },
+                navigationIcon = {
+                    IconButton(onClick = back) {
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.flight_log_back))
+                    }
+                },
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = sheet,
+                    titleContentColor = ink,
+                    navigationIconContentColor = ink,
+                ),
+            )
+        },
+    ) { padding ->
+        Column(
+            modifier = Modifier.padding(padding).verticalScroll(scroll).padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(20.dp),
+        ) {
+            content()
+        }
+    }
+}
+
+@Composable
+internal fun ColumnScope.BackupActions(count: Int, onExport: () -> Unit, onImport: () -> Unit) {
+    val ink = colorResource(R.color.boarding_pass_ink)
+    val secondary = colorResource(R.color.boarding_pass_secondary)
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Icon(Icons.Filled.FlightTakeoff, null)
+        Text(
+            pluralStringResource(R.plurals.backup_count, count, count),
+            style = MaterialTheme.typography.bodyLarge,
+            color = secondary,
+        )
+    }
+    Surface(
+        shape = MaterialTheme.shapes.large,
+        color = colorResource(R.color.boarding_pass_ticket),
+        contentColor = ink,
+    ) {
+        Column {
+            BackupAction(
+                Icons.Outlined.FileUpload,
+                R.string.backup_export,
+                R.string.backup_export_body,
+                enabled = count > 0,
+                onClick = onExport,
+            )
+            TicketPerforation(height = 16.dp, dotted = true)
+            BackupAction(Icons.Outlined.FileDownload, R.string.backup_import, R.string.backup_import_body, onClick = onImport)
+        }
     }
 }

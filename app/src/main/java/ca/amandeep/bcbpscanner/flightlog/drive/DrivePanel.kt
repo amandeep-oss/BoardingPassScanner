@@ -8,6 +8,7 @@ import androidx.activity.result.IntentSenderRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -37,6 +38,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.stringResource
@@ -162,47 +164,15 @@ internal fun DrivePanel(transfer: FlightLogTransfer, count: Int) {
                 last > 0 -> Icons.Outlined.CloudDone to stringResource(R.string.drive_last, timestamp(last))
                 else -> Icons.Outlined.CloudQueue to stringResource(R.string.drive_never)
             }
-            Row(
-                Modifier.padding(start = 20.dp, top = 4.dp, end = 18.dp, bottom = 14.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(16.dp),
-            ) {
-                Icon(icon, null, Modifier.size(22.dp))
-                Text(status, style = MaterialTheme.typography.bodyLarge, color = secondary)
-            }
-            TicketPerforation(16.dp, dotted = true)
-            val automatic = settings["automatic"] == true
-            Row(
-                Modifier.fillMaxWidth().toggleable(automatic, role = Role.Switch, onValueChange = drive::enable)
-                    .padding(horizontal = 20.dp, vertical = 12.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Column(Modifier.weight(1f).padding(end = 8.dp)) {
-                    Text(
-                        stringResource(R.string.drive_auto),
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.SemiBold,
-                    )
-                    Text(stringResource(R.string.drive_auto_detail), style = MaterialTheme.typography.bodyMedium, color = secondary)
-                }
-                Switch(checked = automatic, onCheckedChange = null)
-            }
-            Row(
-                Modifier.fillMaxWidth().padding(start = 18.dp, end = 18.dp, top = 6.dp, bottom = 14.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Button(
-                    onClick = transfer::backup,
-                    modifier = Modifier.weight(1f),
-                    shape = MaterialTheme.shapes.small,
-                    contentPadding = PaddingValues(8.dp),
-                    enabled = count > 0,
-                ) { Text(stringResource(R.string.drive_now), fontWeight = FontWeight.SemiBold) }
-                TextButton(onClick = transfer::history, modifier = Modifier.weight(1f)) {
-                    Text(stringResource(R.string.drive_manage), fontWeight = FontWeight.SemiBold)
-                }
-            }
+            ConnectedDriveActions(
+                icon = icon,
+                status = status,
+                automatic = settings["automatic"] == true,
+                count = count,
+                onEnable = drive::enable,
+                onBackup = transfer::backup,
+                onHistory = transfer::history,
+            )
         }
     }
     if (disconnect) {
@@ -219,5 +189,58 @@ internal fun DrivePanel(transfer: FlightLogTransfer, count: Int) {
             containerColor = sheet,
             textContentColor = ink,
         )
+    }
+}
+
+@Composable
+internal fun ColumnScope.ConnectedDriveActions(
+    icon: ImageVector,
+    status: String,
+    automatic: Boolean,
+    count: Int,
+    onEnable: (Boolean) -> Unit,
+    onBackup: () -> Unit,
+    onHistory: () -> Unit,
+) {
+    val secondary = colorResource(R.color.boarding_pass_secondary)
+    Row(
+        Modifier.padding(start = 20.dp, top = 4.dp, end = 18.dp, bottom = 14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        Icon(icon, null, Modifier.size(22.dp))
+        Text(status, style = MaterialTheme.typography.bodyLarge, color = secondary)
+    }
+    TicketPerforation(16.dp, dotted = true)
+    Row(
+        Modifier.fillMaxWidth().toggleable(automatic, role = Role.Switch, onValueChange = onEnable)
+            .padding(horizontal = 20.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f).padding(end = 8.dp)) {
+            Text(
+                stringResource(R.string.drive_auto),
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.SemiBold,
+            )
+            Text(stringResource(R.string.drive_auto_detail), style = MaterialTheme.typography.bodyMedium, color = secondary)
+        }
+        Switch(checked = automatic, onCheckedChange = null)
+    }
+    Row(
+        Modifier.fillMaxWidth().padding(start = 18.dp, end = 18.dp, top = 6.dp, bottom = 14.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Button(
+            onClick = onBackup,
+            modifier = Modifier.weight(1f),
+            shape = MaterialTheme.shapes.small,
+            contentPadding = PaddingValues(8.dp),
+            enabled = count > 0,
+        ) { Text(stringResource(R.string.drive_now), fontWeight = FontWeight.SemiBold) }
+        TextButton(onClick = onHistory, modifier = Modifier.weight(1f)) {
+            Text(stringResource(R.string.drive_manage), fontWeight = FontWeight.SemiBold)
+        }
     }
 }

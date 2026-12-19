@@ -46,6 +46,7 @@ import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -81,7 +82,8 @@ internal fun DestinationPoster(
     stampSeed: Int,
 ) {
     // A late poster expands the ticket, while a cached one already has its space.
-    val reveal = remember(readyAtOpen) { Animatable(if (readyAtOpen && motion != null) 1f else 0f) }
+    val stamped = motion != null || LocalInspectionMode.current
+    val reveal = remember(readyAtOpen, stamped) { Animatable(if (readyAtOpen && stamped) 1f else 0f) }
     // Freeze the header bounds if the ticket starts closing during a download or reveal.
     val closing = motion?.visibility?.transition?.targetState == EnterExitState.PostExit
     LaunchedEffect(reveal, closing) {
@@ -129,7 +131,7 @@ internal fun DestinationPoster(
                 translationY = size.height * impression.dy
             }
             // Only flight log entries have a shared ticket transition. Their ink is already dry.
-            if (motion != null) {
+            if (stamped) {
                 Postmark(airport, date, impression, placement.fillMaxWidth(0.28f).aspectRatio(1.12f))
             } else {
                 NewStamp(airport, date, impression, placement)

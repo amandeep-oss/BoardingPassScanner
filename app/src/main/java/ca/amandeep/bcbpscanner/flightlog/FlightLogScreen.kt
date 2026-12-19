@@ -134,7 +134,7 @@ internal fun FlightLogScreen(
 
     SharedTransitionLayout(modifier.fillMaxSize()) {
         FlightList(
-            transfer = transfer,
+            backup = { back -> BackupScreen(transfer, flights.size, back) },
             flights = flights,
             expandedId = selectedId.takeIf { visibility.targetState },
             onBack = onBack,
@@ -265,8 +265,8 @@ private fun FlightYearDialog(
 }
 
 @Composable
-private fun SharedTransitionScope.FlightList(
-    transfer: FlightLogTransfer,
+internal fun SharedTransitionScope.FlightList(
+    backup: @Composable (() -> Unit) -> Unit,
     flights: List<FlightLogEntry>,
     expandedId: String?,
     onBack: () -> Unit,
@@ -282,7 +282,7 @@ private fun SharedTransitionScope.FlightList(
     val listState = rememberLazyListState()
     BackHandler(enabled = showAbout) { showAbout = false }
     if (showBackup) {
-        BackupScreen(transfer, flights.size, onBack = { showBackup = false })
+        backup { showBackup = false }
         return
     }
     if (showAbout) {

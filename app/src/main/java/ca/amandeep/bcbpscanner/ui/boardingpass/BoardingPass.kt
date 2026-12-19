@@ -51,6 +51,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.layout.layout
@@ -364,7 +365,7 @@ internal fun BoardingPass(
 }
 
 @Composable
-private fun FlightTicket(page: ScannedFlight, modifier: Modifier = Modifier) {
+internal fun FlightTicket(page: ScannedFlight, modifier: Modifier = Modifier, artwork: ImageBitmap? = null) {
     val flight = page.segment
     val passenger = page.pass.passengerName.trim()
     val operatingCarrier = flight.operatingCarrierDesignator?.trim()?.uppercase(Locale.US)
@@ -389,6 +390,7 @@ private fun FlightTicket(page: ScannedFlight, modifier: Modifier = Modifier) {
         flightNum = flightNum,
         seat = seat,
         date = page.date,
+        artwork = artwork,
         modifier = modifier,
         passenger = passenger,
         securityField = securityField(flight.selecteeIndicator),
@@ -407,6 +409,7 @@ private fun TicketCard(
     seat: String?,
     date: LocalDate?,
     modifier: Modifier = Modifier,
+    artwork: ImageBitmap? = null,
     passenger: String = "",
     securityField: PassField? = null,
     seq: String? = null,
@@ -422,7 +425,7 @@ private fun TicketCard(
     val explain: (PassField) -> Unit = { explanation = it }
 
     val store = if (LocalInspectionMode.current) null else PosterStore.get(LocalContext.current)
-    val poster = store?.let { destinationPoster(toCity, it) }
+    val poster = artwork ?: store?.let { destinationPoster(toCity, it) }
     val readyAtOpen = remember(toCity) { poster != null }
     val reservePoster = remember(toCity) { readyAtOpen || store?.hasPoster(toCity) == true }
     // Let the shared ticket animation land before changing its target bounds.
